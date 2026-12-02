@@ -13,9 +13,11 @@ messages, the corpus data and the Excel files exchanged with the speakers
 
 - **IN PRODUCTION: https://corpus-damana.onrender.com** — Render free plan
   via [`render.yaml`](render.yaml) (blueprint). Every push to `main`
-  redeploys automatically; the build regenerates `corpus.db` from the CSV
-  and Excel files in `/data` (so adding corpus = editing the files in
-  `/data` + `npm run import:corpus` to test locally + push).
+  redeploys automatically; the build copies the real corpus from the private
+  data repo over `/data` (`scripts/fetch-data.mjs`) and regenerates
+  `corpus.db` from it (so adding corpus = editing the files in the private
+  data repo + `npm run import:corpus` to test locally + pushing BOTH repos;
+  see "Data lives in a private repo" below).
 - **Also IN PRODUCTION since Oct 21, 2026: own server with Kamal 2** →
   `damana.crearcodecesar.com` (netcup VPS <SERVER_IP>, user `deploy`, same
   pattern as cesar-travel and board-checkup: references in
@@ -72,6 +74,34 @@ messages, the corpus data and the Excel files exchanged with the speakers
   holds 3000). One-off demo without Render:
   `cloudflared tunnel --url http://localhost:<port>`.
 
+## Data lives in a private repo (Nov 2026) — local setup
+- Since Nov 12, 2026 this public repo only versions a SAMPLE corpus in
+  `data/` (see DATA.md). The real corpus, the Excel batches exchanged with
+  the speakers and `material-externo/` live in the private repo
+  `JuanCarlosGuti/traductorDumuna-datos` (folder `datos/`, Spanish name kept
+  on purpose; local clone in `C:\dev\proyectos\traductorDumuna-datos`).
+  Never put real data in this repo's `data/`.
+- Locally the app and the importer read the private clone through the
+  Windows user variable
+  `CORPUS_DATA_DIR=C:\dev\proyectos\traductorDumuna-datos\datos` (set with
+  `setx` on Dec 2, 2026; the backend does not load `.env`). The generated
+  `corpus.db` lives there too (gitignored in that repo). Playwright overrides
+  the variable with `e2e/data`, so the browser tests never see the real data.
+- Workflow for new corpus: drop or edit the files in the private clone →
+  `npm run import:corpus` here → the four test layers → commit in the
+  private repo (messages in Spanish there, it is a data repo) and here if
+  code changed → push both; CI fetches the private repo before building.
+- `respaldos/` in the private repo keeps what must not be lost. On Dec 2,
+  2026 it received the local database from before the English schema
+  (`corpus_local_esquema_es.db`, plus `pendientes.csv` with 515 rows,
+  `traducciones.csv` with 38 and `progreso_srs.csv` with 6) and batch 1
+  exactly as the speakers returned it. `runMigrations` DROPS a database that
+  is still on the Spanish schema, so never open a pre-Nov-2026 `corpus.db`
+  with the current code without backing it up first.
+- The Spanish-era local copy of this repo had one unpushed docs commit
+  (Oct 22, 2026); it is kept on the local branch `docs-es-2026-10-22` and
+  its content was folded into these docs on Dec 2, 2026.
+
 ## Stack (all TypeScript)
 - Monorepo with npm workspaces: /backend and /frontend.
 - Backend: NestJS 11, better-sqlite3 (synchronous access, no ORM; own
@@ -120,7 +150,11 @@ messages, the corpus data and the Excel files exchanged with the speakers
 - Engine settings through the environment: `TRANSLATOR_TEMPERATURE`
   (compatible provider only; 0.2 by default, clamped to 0-2: same sentence,
   same translation) and `ANTHROPIC_EFFORT` (Claude only: low | medium |
-  high | xhigh | max; if missing, the API default applies). Claude is NOT
+  high | xhigh | max; if missing, the API default applies; owner decision
+  of Oct 22, 2026: **low** in production, because the prompt already
+  carries the dictionary, the rules and the examples and long reasoning
+  only adds output tokens and waiting; in Kamal it is in `config/deploy.yml`
+  (env.clear), on Render Juan sets it in the dashboard). Claude is NOT
   sent a temperature: claude-opus-5-5 rejects it with 400 (adaptive
   thinking). The system prompt goes as a block with `cache_control:
   ephemeral` (claude-opus-5-5 caches prefixes from 512 tokens and this
@@ -168,13 +202,17 @@ messages, the corpus data and the Excel files exchanged with the speakers
   items that the vocabulary covers (`importer/vocabulary-coverage.ts`:
   Spanish alternatives, parentheses, singular; ʉ ≠ u, ñ ≠ n). On Oct 21,
   2026 that closed 277 of the 515 items in batch 1 that the corpus already
-  knew, and about as many more when external vocabulary was loaded. A
-  resolved pending item that the translator asks for again reopens by
+  knew, and about as many more when external vocabulary was loaded (207
+  open on Oct 21; 66 open after batch 1 came back filled on Nov 28, 2026).
+  A resolved pending item that the translator asks for again reopens by
   itself.
 - Cycle with the speakers: /pendientes view → "exportar lote" generates
   `formato_elicitacion_pendientes_<date>.xlsx` (columns of the elicitation
   format, cells to fill in yellow). The batch that comes back filled is
-  placed in /data and `npm run import:corpus` absorbs it (idempotent by id).
+  placed in the private data repo (`datos/`, read through CORPUS_DATA_DIR)
+  and `npm run import:corpus` absorbs it (idempotent by id). Check the
+  returned file before importing: the speakers may delete columns (batch 1
+  came back without `id` and `ambito`; see the Data section).
 - The "esta traducción es correcta" / "corregir" buttons save to
   `validated_pairs` (a future everyday source; not yet used by retrieval).
 - `npm run evaluate`: translates `data/pruebas_traduccion.csv` (Spanish →
@@ -220,18 +258,46 @@ messages, the corpus data and the Excel files exchanged with the speakers
   items and validated pairs survive deploys.
 
 ## External material (Oct 2026)
-- `material-externo/`: external sources about Damana (Living Dictionary,
-  SIL 1973/74/1990/2012, Trillos 2004-05, Wiwa Gago). Inventory in
-  `FUENTES.md`, reading notes in `INFORME-LECTURA.md`, result in
-  `INFORME-INTEGRACION.md`, outputs in `salida/` (vocabulario_nuevo,
-  vocabulary divergences and matches, frases_nuevas, reglas_propuestas,
-  preguntas_hablantes.xlsx). `pdf/` and `texto/` are kept out of git (the
-  repo is public and Hoppe 1973/74 is copyrighted) and out of the Docker
-  image. NOTHING goes into /data without going through the cross-check
+- `material-externo/` (now in the private data repo; the copy left on this
+  machine inside the public clone is gitignored): external sources about
+  Damana (Living Dictionary, SIL 1973/74/1990/2012, Trillos 2004-05, Wiwa
+  Gago). Inventory in `FUENTES.md`, reading notes in `INFORME-LECTURA.md`,
+  result in `INFORME-INTEGRACION.md`, outputs in `salida/` (see the next
+  point). `pdf/` and `texto/` are kept out of git (the repo is public and
+  Hoppe 1973/74 is copyrighted) and out of the Docker image. NOTHING goes
+  into the corpus without going through the cross-check
   (`herramientas/cruzar_vocabulario.js`) and without the owner's approval;
   anything doubtful goes to the speakers. Watch out: the extracted PDFs
   have ᵾ (U+1D7E) instead of ʉ; the tools normalize it, the importer does
   not yet.
+- Outputs in `salida/`: from the cross-check, vocabulario_nuevo (200
+  candidates with their confidence), divergencias, coincidencias (with a
+  note when the gloss was only written differently) and
+  correcciones_u_partida; frases_nuevas (6 pairs + 43 glossed sentences
+  from Trillos); reglas_propuestas (md and csv, 26 rules);
+  pendientes_cubiertas; variantes_u_en_corpus; vocabulario_cargado_<date>
+  (what did enter the corpus); and two Excel workbooks:
+  `preguntas_hablantes.xlsx` (ONLY real doubts: 17 meanings in conflict +
+  7 rules; the speakers are paid per word) and
+  `revision_material_externo.xlsx` (everything else, for the reviewer: new
+  words, spelling, different words, similar spelling, Hoppe 1974, remaining
+  rules, u for ʉ in the corpus, already resolved, and the monolingual text
+  to translate as optional). Neither follows the formato_elicitacion_*
+  pattern on purpose: the importer does not read Damana → Spanish rows nor
+  apply answers from these sheets yet.
+- Tools in `herramientas/` (node, nothing to install; they do not touch
+  the corpus unless stated): cruzar_vocabulario.js (cross-check with the
+  corpus; equivalent glosses and the ʉ rule), generar_preguntas_hablantes.js
+  (the two workbooks), variantes_u_en_corpus.js, pendientes_cubiertas.js
+  (which pending items the corpus or the external material covers) and
+  cargar_pendientes_cubiertas.js (with `--aplicar` it appends to
+  corpus_vocabulario_v3.csv the high-confidence candidates that cover
+  pending items; without the flag it only writes the output CSV). On Oct 21,
+  2026 that loaded 35 words, with their `fuente` and the URL in `notas`.
+- What the reviewer confirms is loaded by hand (vocabulary into the CSV
+  with its source, rules into reglas_damana.xlsx) and then
+  `npm run import:corpus`; the 43 Trillos sentences and the Damana → Spanish
+  rows need the importer changes described in INFORME-INTEGRACION.md.
 - To add another source: PDF in `pdf/`, text in `texto/`, a row in
   FUENTES.md, its words in `salida/fuentes/<source>.csv` and run the
   cross-check again; the approved NEW ones are added to
@@ -247,8 +313,11 @@ Spanish. The importer maps the CSV headers to English names when reading.
 - corpus_frases_v2.csv: fuente, damana, espanol, notas (~131 phrases from
   meetings/questions). Everyday domain.
 - corpus_vocabulario_v3.csv: espanol, damana, categoria, notas, fuente
-  (1,508 entries; it replaced v2 in Oct 2026: 918 from the Wiwa dictionary
-  + 590 "nativas 2026-10").
+  (1,543 entries: 918 from the Wiwa dictionary + 590 "nativas 2026-10" +
+  35 from the external material loaded on Oct 21, 2026 with their `fuente`
+  and the URL in `notas`; it replaced v2 in Oct 2026). The elicitation
+  batches add their words at import time (412 from batch 1), not to this
+  CSV.
 - corpus_conjugaciones.csv: damana, espanol, lema, fuente, notas
   (~267 verb forms of 23 lemmas). Grammar domain.
 - reglas_damana.xlsx: sheet "reglas" (tipo, forma, qué hace, ejemplo base,
@@ -258,10 +327,28 @@ Spanish. The importer maps the CSV headers to English names when reading.
   ejemplo_dm, variante, notas). Each row yields one vocabulary entry and
   one everyday sentence; whatever is missing stays in `pending_items`. The
   ʉ may come as "ü" or "u+" (it is normalized, protecting
-  vergüenza/pingüino…). Batch 1 (514 rows) is in /data UNFILLED: that is
-  why there are 514 pending items of elicitation origin.
+  vergüenza/pingüino…). Batch 1 (514 rows) came back filled on Nov 28,
+  2026: 412 words and 459 sentences (400 rows complete, 43 empty; 17 notes
+  say the word has no Damana equivalent). The speakers had DELETED the `id`
+  and `ambito` columns; the rows were still aligned 1:1 with the git
+  version, so both columns were restored by position before importing
+  (without them the importer labels everything `otro` and reserves no test
+  rows). The file exactly as delivered is in the private repo under
+  `respaldos/2026-12-02/`. Against the dictionary: 188 new words, 113 that
+  match, 109 that differ (for the reviewer, nothing was overwritten); 2
+  copied in Spanish (ciudad, puente) and 1 with two forms in one cell (tío).
+  They also cleared 15 pre-filled `variante` hints (rows 258-296).
+- por_traducir_lote2.xlsx (Nov 18, 2026, in the private repo): a speakers'
+  answer sheet that no script generates or reads yet (its columns do not
+  match `npm run missing-words` / `missing-words:apply`). Sheet "espanol
+  por traducir": 300 rows answered, 246 with a Damana word (all new to the
+  vocabulary), 54 explanations that the word has no direct translation
+  (mostly function words: de, la, se, le, no, lo, su) and 1 copied as-is
+  (arca). Sheet "damana por traducir": empty. Pending: a reader for that
+  layout, or appending the 246 pairs to corpus_vocabulario_v3.csv with a
+  `fuente` after review.
 - pruebas_traduccion.csv: espanol, damana_esperado, ambito (written by the
-  importer; can be extended by hand).
+  importer; can be extended by hand). 48 rows come from batch 1.
 - corpus.db (gitignored) is regenerated with `npm run import:corpus`.
 
 ## Domain rules (verified)
@@ -284,7 +371,11 @@ Spanish. The importer maps the CSV headers to English names when reading.
   elicitation, normalizeWrittenDamana() adds "u+" → ʉ and protects Spanish
   words with ü. A plain u is NEVER converted (u and ʉ are different
   letters) and typographic quotes are kept. The source files are not
-  modified.
+  modified. Speakers typing on a laptop often hit a capital Ü (or U+) in
+  the middle of a lowercase word (dugangÜma, kÜjka: 38 words in batch 1),
+  so normalizeWrittenDamana() reads a Ʉ preceded by a lowercase letter as
+  ʉ; a word-initial Ʉnkua or an all-caps DɄMA keep the capital (Dec 2,
+  2026).
 - Read CSVs with csv-parse: { bom: true } and header mapping to English
   column names (`CSV_COLUMNS` in importer.service.ts).
 - Sentences with status `review` take part in the translator's retrieval
@@ -317,4 +408,5 @@ Spanish. The importer maps the CSV headers to English names when reading.
   (never drop them; the importer only adds elicitation pending items and
   closes the ones that come back complete). Exception: a database still on
   the old Spanish schema (table `oraciones`) is dropped and rebuilt once by
-  `runMigrations`.
+  `runMigrations`, runtime rows included — back it up first (the Dec 2,
+  2026 copy is in the private repo's `respaldos/`).
