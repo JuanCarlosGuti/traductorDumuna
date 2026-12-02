@@ -56,4 +56,21 @@ describe('normalizeWrittenDamana (ü and u+ → ʉ, protecting Spanish words wit
   it('does not touch the + sign when it does not follow a u', () => {
     expect(normalizeWrittenDamana('a+b')).toBe('a+b');
   });
+
+  it('reads a capital Ü typed inside a lowercase word as ʉ (dugangÜma, bÜnkÜjka)', () => {
+    expect(
+      normalizeWrittenDamana(`dugang${UPPER_U_DIAERESIS}ma b${UPPER_U_DIAERESIS}nk${UPPER_U_DIAERESIS}jka kU+jka`),
+    ).toBe('dugangʉma bʉnkʉjka kʉjka');
+  });
+
+  it('keeps the capital Ʉ at the start of a word and inside all-caps words', () => {
+    const BARRED_U_UPPER = String.fromCharCode(0x0244); // Ʉ
+    expect(normalizeWrittenDamana(`${UPPER_U_DIAERESIS}nkua D${UPPER_U_DIAERESIS}MA U+nkua`)).toBe(
+      `${BARRED_U_UPPER}nkua D${BARRED_U_UPPER}MA ${BARRED_U_UPPER}nkua`,
+    );
+  });
+
+  it('treats ñ as the lowercase letter before an inner Ü (kʉñÜngui)', () => {
+    expect(normalizeWrittenDamana(`kʉñ${UPPER_U_DIAERESIS}ngui`)).toBe('kʉñʉngui');
+  });
 });

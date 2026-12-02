@@ -47,9 +47,22 @@ function isSpanishWithDiaeresis(word: string): boolean {
 }
 
 /**
+ * Speakers typing on a laptop often hit a capital Ü (or U+) in the middle
+ * of a lowercase word (dugangÜma, kÜjka; 38 words in batch 1, Nov 2026).
+ * The letter they mean is a lowercase ʉ: a capital Ʉ is only kept when it
+ * starts a word or sits inside an all-caps word (preceded by a capital).
+ */
+const INNER_UPPER_BARRED_U = new RegExp(`(\\p{Ll})${BARRED_U_UPPER}`, 'gu');
+
+function lowercaseInnerBarredU(text: string): string {
+  return text.replace(INNER_UPPER_BARRED_U, `$1${BARRED_U}`);
+}
+
+/**
  * Normalizes Damana handwritten by speakers (elicitation format):
- * ʉ may come as «ü» or as «u+» (and «Ü» / «U+» for Ʉ). The
- * Spanish words with ü in the list are left intact.
+ * ʉ may come as «ü» or as «u+» (and «Ü» / «U+» for Ʉ), and a capital Ü
+ * inside a lowercase word is read as ʉ. The Spanish words with ü in the
+ * list are left intact.
  */
 export function normalizeWrittenDamana(text: string): string {
   const protectedWords: string[] = [];
@@ -58,8 +71,8 @@ export function normalizeWrittenDamana(text: string): string {
     protectedWords.push(word);
     return `\u0000${protectedWords.length - 1}\u0000`;
   });
-  const converted = fixDamanaSpelling(
-    withMarks.split('u+').join(BARRED_U).split('U+').join(BARRED_U_UPPER),
+  const converted = lowercaseInnerBarredU(
+    fixDamanaSpelling(withMarks.split('u+').join(BARRED_U).split('U+').join(BARRED_U_UPPER)),
   );
   return converted.replace(/\u0000(\d+)\u0000/g, (_, i: string) => protectedWords[Number(i)]);
 }
