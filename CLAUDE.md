@@ -9,6 +9,13 @@ and the native speakers see stays in Spanish: the UI text, user-facing error
 messages, the corpus data and the Excel files exchanged with the speakers
 (their sheet names and column headers are part of that data contract).
 
+Owner decision (Dec 2, 2026): the English translation and the move of the
+real corpus to a private repo were done in Nov 2026 for an external AI
+evaluation project that is now over. The repo STAYS public and in English
+anyway: the sensitive part (the corpus and the speakers' files) already
+lives in the private data repo, and reverting 363 files for a cosmetic gain
+is not worth it. Do not propose reverting the translation.
+
 ## Deployment status (Oct 2026) — read before touching infra
 
 - **IN PRODUCTION: https://corpus-damana.onrender.com** — Render free plan
