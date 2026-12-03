@@ -179,30 +179,46 @@ is not worth it. Do not propose reverting the translation.
   SYNONYMS_ES) → singular → 5-letter prefix marked "possible"; multi-word
   entries are included if all their words are in the sentence), (b) proper
   names with the table's spelling, (c) applicable rules (`query/rules.ts`:
-  plural/possessive/negation/question/past/future triggers from heuristics
-  in Spanish and by suffix in Damana; each rule's trigger is inferred at
-  import time from its "tipo" + "qué hace"), (d) TF-IDF examples spread by
-  domain: ≤6 everyday, ≤4 grammar, ≤4 biblical (2 if there are ≥4
-  everyday), ≤14 in total, without near-duplicates.
-- Negation (diagnosis Oct 2026): reglas_damana.xlsx only has -ndzina
-  (plural, two rows) and -nzhe (possessive). There is NO rule for
-  negation, questions, past or future. When the sentence has a feature
-  without a rule, the prompt says so plainly ("feature detected, but the
-  corpus has no recorded rule; pending confirmation with the speakers")
-  and, for negation, points to the negative forms in the dictionary
-  (No quiero → Nandunun, No hay → Nanún…) and in the conjugations
-  (-nún/-nuñí). Spanish negations (`isSpanishNegation`,
+  plural/possessive/negation/question/past/future/place/person/copula
+  triggers from heuristics in Spanish; in Damana a rule fires when a word
+  carries its form — «-mba» suffix, «dzi-» prefix, «nʉnka» whole word, «/»
+  separates alternatives; each rule's trigger is inferred at import time
+  from its "tipo" + "qué hace"; at most MAX_RULES = 14 per prompt, raised
+  from 8 on Dec 2, 2026), (d) TF-IDF examples spread by domain: ≤6
+  everyday, ≤4 grammar, ≤4 biblical (2 if there are ≥4 everyday), ≤14 in
+  total, without near-duplicates.
+- Grammar rules (Dec 2, 2026): besides -ndzina (plural, two rows) and
+  -nzhe (possessive), reglas_damana.xlsx carries 14 HYPOTHESES mined from
+  the speakers' batch 1 sentences (place -mba/-rga, nosotros -kurra, past
+  -narga/-antka, plural -burru, agent -ga, nuka/nʉnka, awa «hay», negation
+  -un/-kun/-uni and ningua/ninengua/buiy, yo -nga/-uga, possessive
+  prefixes, question words). Owner decision: what the speakers already
+  gave goes in unless inconsistent, so they are loaded now; their note
+  starts with «HIPÓTESIS sin confirmar» and the prompt shows rule notes
+  (cut at 240 characters) and tells the model these are tentative. They
+  are loaded and corrected with `herramientas/cargar_hipotesis_reglas.js`
+  in the private repo (`--reemplazar` rewrites them). A rule's examples and
+  notes must NEVER quote a test sentence (two consecutive words of any
+  `pruebas_traduccion.csv` answer): on Dec 2 they quoted nine of the 48
+  tests and chrF jumped from 0.41 to a fake 0.52. The loader refuses such
+  rules and `npm run evaluate` warns and records `leaks` in the report.
+  Features still without a rule make the prompt say so plainly ("feature
+  detected, but the corpus has no recorded rule"); for negation it points
+  to the negative forms in the dictionary (No quiero → Nandunun, No hay →
+  Nanún…). Spanish negations (`isSpanishNegation`,
   common/text/stopwords-es.ts) count as content when indexing multi-word
-  entries: "No quiero" is only included if the sentence has "no" (it used
-  to show up for the affirmative too). The rule must come from the
-  speakers (grammar batch 2 already asks for the negative pairs); do not
-  invent it.
+  entries: "No quiero" is only included if the sentence has "no". Rules
+  are confirmed by the speakers, never invented.
 - Prompt (`translation/prompt.ts`) with fixed sections: GRAMMAR RULES,
   DICTIONARY FOR THIS SENTENCE, EVERYDAY EXAMPLES, GRAMMAR EXAMPLES,
-  BIBLICAL CORPUS EXAMPLES, SENTENCE TO TRANSLATE. JSON response:
-  translation, gloss, words_without_equivalent, applied_rules, confidence,
-  brief_explanation. Whatever is not in the corpus goes in brackets
-  `[word]` and is recorded in `pending_items`.
+  BIBLICAL CORPUS EXAMPLES, SENTENCE TO TRANSLATE. Dictionary forms are
+  lowercased (the Wiwa dictionary capitalizes them and the model copied
+  «Kʉn», «Mba» mid-sentence) unless the user wrote the word capitalized
+  mid-sentence; each line says its source and, for the same word, the
+  speakers' 2026 forms go first and the model is told to prefer them.
+  JSON response: translation, gloss, words_without_equivalent,
+  applied_rules, confidence, brief_explanation. Whatever is not in the
+  corpus goes in brackets `[word]` and is recorded in `pending_items`.
 - The speakers are paid per word: the importer does NOT record as pending
   an unfilled elicitation row whose word is already in the vocabulary
   (including one brought by the same batch), and it closes open pending
@@ -217,9 +233,12 @@ is not worth it. Do not propose reverting the translation.
   `formato_elicitacion_pendientes_<date>.xlsx` (columns of the elicitation
   format, cells to fill in yellow). The batch that comes back filled is
   placed in the private data repo (`datos/`, read through CORPUS_DATA_DIR)
-  and `npm run import:corpus` absorbs it (idempotent by id). Check the
-  returned file before importing: the speakers may delete columns (batch 1
-  came back without `id` and `ambito`; see the Data section).
+  and `npm run import:corpus` absorbs it (idempotent by id). When an id is
+  in several files, the later file (alphabetical) wins CELL BY CELL: an
+  empty cell never erases an answer an earlier file has (Dec 2, 2026; the
+  validation workbook repeats batch rows). Check the returned file before
+  importing: the speakers may delete columns (batch 1 came back without
+  `id` and `ambito`; see the Data section).
 - The "esta traducción es correcta" / "corregir" buttons save to
   `validated_pairs` (a future everyday source; not yet used by retrieval).
 - `npm run evaluate`: translates `data/pruebas_traduccion.csv` (Spanish →
@@ -229,7 +248,8 @@ is not worth it. Do not propose reverting the translation.
   items. The tests come from the importer: 1 out of every 10 complete
   elicitation rows, chosen by a stable hash of the id (not by position) so
   a test never becomes an example in the next batch; rows can also be
-  added by hand (they are never deleted).
+  added by hand (they are never deleted). Before translating it checks that
+  no grammar rule quotes a test (see Grammar rules above).
 - `npm run tests:from-validated`: dumps the pairs in `validated_pairs` into
   `data/pruebas_traduccion.csv` with scope "validadas" (idempotent: merges
   by normalized pair and never deletes rows), so that `npm run evaluate`
@@ -253,14 +273,35 @@ is not worth it. Do not propose reverting the translation.
   Damana form with several meanings (including those that only differ by
   the accent: Ako "córtelo" / Akó "lo cortó"), 4 entries to clarify (same
   as the Spanish, several forms in one cell, notes shifted across rows),
-  5 repeated endings (-mba, -win, -ga…). Sheet 1 is for any speaker; the
-  rest are for the reviewer.
+  5 repeated endings (-mba, -win, -ga…). It is raw input: the private repo
+  folds it into the single validation workbook (below) and keeps it in
+  `herramientas/entradas/`.
 - `spellingSkeleton()` (common/text/skeleton.ts) merges u with ʉ ONLY to
   detect those doubts; do not use it to search, index or correct.
 - `formato_elicitacion_lote2_gramatica.xlsx`: minimal sentences that change
   just one thing (person, tense, negation, question) to extract rules. It
   comes from `review/paradigms.ts`, an APPEND-ONLY list (the id is the
-  position). The importer absorbs it like any other batch.
+  position), written by `npm run grammar-batch` (never overwrites an
+  existing file; `-- --force` does). Until Dec 2, 2026 `npm run doubts`
+  wrote it as a side effect.
+- ONE workbook goes to the reviewers (owner request, Dec 2, 2026):
+  `datos/formato_elicitacion_validacion_<date>.xlsx` in the private repo,
+  generated by `herramientas/generar_cuaderno_validacion.js`. Sheets: read
+  first (instructions and the 14 grammar questions in plain words),
+  1 grammar rules by topic (hypotheses the translator already uses, ones
+  seen but unused, the books' 26), 2 sentences to translate (grammar
+  batch 2 = 110, batch 3 = 167 from `herramientas/lote3_gramatica.js`, and
+  the 61 batch 1 words still untranslated, with their batch 1 ids), then
+  endings, function words, machine translations, dictionary vs speakers,
+  synonyms, polysemy, accent, spelling, u/ʉ, entries to clarify, book words
+  and Damana words without meaning. Its name matches the elicitation
+  pattern on purpose: sheet 2 is the only one with `palabra_es`, so the
+  importer absorbs it when it comes back. The other answers are collected
+  by `herramientas/leer_respuestas_validacion.js` into
+  `respuestas_validacion_<date>.csv`; with `--aplicar` it applies only the
+  clear grammar verdicts to reglas_damana.xlsx (sí → «CONFIRMADA por el
+  revisor», no → removed, anything else is left for a person). Vocabulary
+  answers are applied by hand after reading the CSV.
 - Pending owner decision: Render persistent disk (paid) so that pending
   items and validated pairs survive deploys.
 
@@ -320,11 +361,12 @@ Spanish. The importer maps the CSV headers to English names when reading.
 - corpus_frases_v2.csv: fuente, damana, espanol, notas (~131 phrases from
   meetings/questions). Everyday domain.
 - corpus_vocabulario_v3.csv: espanol, damana, categoria, notas, fuente
-  (1,543 entries: 918 from the Wiwa dictionary + 590 "nativas 2026-10" +
-  35 from the external material loaded on Oct 21, 2026 with their `fuente`
-  and the URL in `notas`; it replaced v2 in Oct 2026). The elicitation
-  batches add their words at import time (412 from batch 1), not to this
-  CSV.
+  (1,806 entries on Dec 2, 2026: 918 from the Wiwa dictionary + 590
+  "nativas 2026-10" + 35 from the external material loaded on Oct 21, 2026
+  with their `fuente` and the URL in `notas` + 245 words and 18
+  approximations from por_traducir_lote2; it replaced v2 in Oct 2026). The
+  elicitation batches add their words at import time (412 from batch 1),
+  not to this CSV: 2,218 vocabulary rows in the database.
 - corpus_conjugaciones.csv: damana, espanol, lema, fuente, notas
   (~267 verb forms of 23 lemmas). Grammar domain.
 - reglas_damana.xlsx: sheet "reglas" (tipo, forma, qué hace, ejemplo base,
@@ -351,9 +393,12 @@ Spanish. The importer maps the CSV headers to English names when reading.
   por traducir": 300 rows answered, 246 with a Damana word (all new to the
   vocabulary), 54 explanations that the word has no direct translation
   (mostly function words: de, la, se, le, no, lo, su) and 1 copied as-is
-  (arca). Sheet "damana por traducir": empty. Pending: a reader for that
-  layout, or appending the 246 pairs to corpus_vocabulario_v3.csv with a
-  `fuente` after review.
+  (arca). Sheet "damana por traducir": empty. On Dec 2, 2026
+  `herramientas/cargar_lote2.js` (private repo) appended 245 pairs to
+  corpus_vocabulario_v3.csv with fuente «hablantes lote 2 (nov 2026)» and
+  18 forms the speakers gave inside their explanations with fuente «…,
+  aproximación» (le = uguia, lo = awantka, su = nanzhe…); carro =
+  shekunogua was left out because shekunogua is «burro» in batch 1.
 - pruebas_traduccion.csv: espanol, damana_esperado, ambito (written by the
   importer; can be extended by hand). 48 rows come from batch 1.
 - corpus.db (gitignored) is regenerated with `npm run import:corpus`.
