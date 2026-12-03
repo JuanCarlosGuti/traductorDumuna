@@ -13,6 +13,34 @@ The importer (`npm run import:corpus`) reads the files below from the data folde
 | `reglas_damana.xlsx` | Sheet `reglas` (type, form, what it does, base example, example with the rule, translation, notes) and sheet `nombres propios` (proper names). | no (a warning is logged) |
 | `formato_elicitacion*.xlsx` | Sheet `elicitacion`: `id, ambito, palabra_es, palabra_dm, ejemplo_es, ejemplo_dm, variante, notas`. Batches filled in by native speakers; each row yields a dictionary entry and an everyday sentence, and unfilled rows become "pending" items. | no |
 | `pruebas_traduccion.csv` | `espanol, damana_esperado, ambito` — test set for `npm run evaluate`. | no |
+| `curso_frases_sencillas.json` | The course «Frases sencillas» shown in the Curso tab (see below). | no |
+
+## Course file
+
+`curso_frases_sencillas.json` (UTF-8, a BOM is tolerated):
+
+```json
+{
+  "lecciones": [
+    {
+      "id": "donde",
+      "titulo": "Dónde: -mba y -rga",
+      "estado": "hipotesis",
+      "explicacion": "Plain-Spanish explanation for the learner.",
+      "patron": "lugar + -mba = en el lugar",
+      "variantes": [["-mba", "-nba"]],
+      "ejemplos": [
+        { "damana": "nʉnka shkua gontka", "espanol": "el agua es una", "marca": "nʉnka" }
+      ]
+    }
+  ]
+}
+```
+
+- `id`: a-z, 0-9 and hyphens, unique. `estado`: `frases` (fixed expressions), `regla` (a rule recorded in the app, to be confirmed) or `hipotesis` (seen in what the speakers wrote, to be confirmed).
+- `marca` (optional): what the exercises practise. `-mba` is a suffix, `ransh-` a prefix, `nʉnka` a whole word. If it does not appear in its sentence it is dropped.
+- `variantes` (optional): groups of marks that are written differently for the same thing; the exercises never offer one as the wrong answer for another of its group.
+- Every example must be a sentence that already exists in the corpus (sentences, phrases or conjugations; accents, capitals and punctuation do not matter, `ʉ` and `ñ` do). Examples that are not found are skipped and listed by `npm run import:corpus`. A malformed file stops the import.
 
 ## Orthography rules
 

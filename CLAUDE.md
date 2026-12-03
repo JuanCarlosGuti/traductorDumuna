@@ -116,7 +116,7 @@ is not worth it. Do not propose reverting the translation.
   exceljs for the Excel files (rules, elicitation, pending export),
   @nestjs/swagger for documentation.
 - Frontend: Angular standalone components with signals. Views: Search,
-  Dictionary (+entry), Grammar, Flashcards, Translator, Pending.
+  Dictionary (+entry), Grammar, Course, Flashcards, Translator, Pending.
 - Production: a single process; NestJS serves the Angular build with
   @nestjs/serve-static.
 - Authentication: single user (AUTH_USERNAME + AUTH_PASSWORD) with a
@@ -310,6 +310,37 @@ is not worth it. Do not propose reverting the translation.
   answers are applied by hand after reading the CSV.
 - Pending owner decision: Render persistent disk (paid) so that pending
   items and validated pairs survive deploys.
+
+## Course «Frases sencillas» (Dec 2026)
+- Owner request (Dec 3, 2026): a course in the app on building simple
+  sentences with what the corpus already has. Tab «Curso» (`/curso`,
+  `frontend/src/app/views/course/`), API `GET /api/course`
+  (`backend/src/course/`), tables `course_lessons` / `course_examples`
+  (migrations v8 and v9).
+- Content: `curso_frases_sencillas.json` in the data folder (the real one
+  in the private repo: 12 lessons, 91 examples; `data/` and `e2e/data/`
+  carry a 2-lesson sample). Spanish keys, like the other data files: id,
+  titulo, estado (frases | regla | hipotesis → set_phrases | rule |
+  hypothesis), explicacion, patron, variantes, ejemplos [damana, espanol,
+  marca]. `marca` is what the exercises practise: «-mba» suffix, «ransh-»
+  prefix, «nʉnka» whole word. `variantes` groups marks written differently
+  for the same thing (-mba / -nba): the exercises never offer one as the
+  wrong answer for the other, since both are attested.
+- Hard rule: the course only teaches REAL sentences. The importer keeps an
+  example only if the same Damana exists in the corpus (sentences,
+  phrases, conjugations; accents, capitals and punctuation aside, ʉ ≠ u,
+  ñ ≠ n) and reports the rest; a mark that is not in its sentence is
+  dropped. Reserved test sentences are not in the corpus, so they cannot
+  enter the course. A malformed file stops the import (and the deploy).
+- Word-by-word gloss: only a dictionary meaning that the sentence's own
+  translation confirms (and the base without the lesson affix:
+  urragamba → urraga + -mba). Prefix guesses were tried and were mostly
+  wrong (ranshe «mi» came out as «hermano»), so unknown words show «—».
+- Exercises (complete the mark, order the words, pick the meaning) are
+  built in the browser from the lesson's sentences only; the best score
+  per lesson lives in localStorage.
+- Most lessons are hypotheses from batch 1: when the validation workbook
+  comes back, update the lessons together with reglas_damana.xlsx.
 
 ## External material (Oct 2026)
 - `material-externo/` (now in the private data repo; the copy left on this
