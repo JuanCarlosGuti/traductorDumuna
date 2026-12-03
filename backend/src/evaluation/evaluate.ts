@@ -3,6 +3,7 @@ import { NestFactory } from '@nestjs/core';
 import * as fs from 'fs';
 import * as path from 'path';
 import { QueryModule } from '../query/query.module';
+import { CorpusRepository } from '../query/corpus.repository';
 import { DatabaseModule } from '../database/database.module';
 import { readTests } from '../importer/tests-csv';
 import { resolveDataDir, defaultDbPath } from '../importer/data-paths';
@@ -16,6 +17,7 @@ import {
   failedTest,
   EvaluatedTest,
   renderMarkdown,
+  ruleLeaks,
 } from './evaluator';
 
 // Own CLI module: it does not drag in HTTP controllers or static files.
@@ -69,6 +71,14 @@ async function main(): Promise<void> {
   });
   const translator = app.get(TranslationService);
   const config = translator.configuration();
+  const leaks = ruleLeaks(testCases, app.get(CorpusRepository).listRules());
+  if (leaks.length > 0) {
+    console.warn(
+      `\nWARNING: ${leaks.length} tests leak through the grammar rules (the prompt shows their answer):\n` +
+        leaks.map((l) => `  - ${l.spanish} — rule ${l.rule} contains «${l.words}»`).join('\n') +
+        '\nReplace those rule examples in reglas_damana.xlsx before trusting the score.\n',
+    );
+  }
   if (!translator.available()) {
     console.error(
       'No translation engine configured (TRANSLATOR_BASE_URL + TRANSLATOR_MODEL or ANTHROPIC_API_KEY).',
@@ -107,6 +117,7 @@ async function main(): Promise<void> {
     date,
     provider: config.provider,
     model: config.model,
+    leaks,
   });
   const folder = evaluationsDir(dataDir);
   fs.mkdirSync(folder, { recursive: true });

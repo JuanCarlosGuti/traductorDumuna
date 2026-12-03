@@ -40,6 +40,54 @@ export interface Report {
   total: ScopeSummary;
   byScope: ScopeSummary[];
   tests: EvaluatedTest[];
+  /** Tests whose answer the prompt already shows through a grammar rule. */
+  leaks: RuleLeak[];
+}
+
+/** A test whose expected Damana shares two consecutive words with a grammar rule. */
+export interface RuleLeak {
+  spanish: string;
+  expected: string;
+  rule: string;
+  /** The shared words, normalized. */
+  words: string;
+}
+
+/** Minimal rule shape for the leak check (GrammarRule fits it). */
+export interface RuleText {
+  form: string;
+  baseExample: string | null;
+  ruleExample: string | null;
+  exampleTranslation: string | null;
+  notes: string | null;
+}
+
+/**
+ * Tests that leak through the grammar rules. Rules travel in every prompt
+ * with their examples and notes; if one quotes a test sentence (or two
+ * consecutive words of it), the model copies the answer and the evaluation
+ * measures memory, not translation. It happened on Dec 2, 2026: rules mined
+ * from batch 1 quoted nine of the 48 tests and chrF jumped from 0.41 to 0.52.
+ * Single words are not flagged: the dictionary already teaches them.
+ */
+export function ruleLeaks(testCases: TranslationTest[], rules: RuleText[]): RuleLeak[] {
+  const ruleTexts = rules.map((r) => ({
+    form: r.form,
+    text: ` ${comparableText([r.baseExample, r.ruleExample, r.exampleTranslation, r.notes].filter(Boolean).join(' · '))} `,
+  }));
+  const leaks: RuleLeak[] = [];
+  for (const testCase of testCases) {
+    const words = comparableText(testCase.expectedDamana).split(' ').filter(Boolean);
+    for (let i = 0; i + 1 < words.length; i++) {
+      const pair = `${words[i]} ${words[i + 1]}`;
+      const rule = ruleTexts.find((r) => r.text.includes(` ${pair} `));
+      if (rule) {
+        leaks.push({ spanish: testCase.spanish, expected: testCase.expectedDamana, rule: rule.form, words: pair });
+        break;
+      }
+    }
+  }
+  return leaks;
 }
 
 /**
@@ -108,7 +156,7 @@ export function summarize(testCases: EvaluatedTest[], scope: string): ScopeSumma
 
 export function buildReport(
   testCases: EvaluatedTest[],
-  meta: { date: Date; provider: string | null; model: string | null },
+  meta: { date: Date; provider: string | null; model: string | null; leaks?: RuleLeak[] },
 ): Report {
   const scopes = [...new Set(testCases.map((p) => p.scope))].sort((a, b) => a.localeCompare(b, 'es'));
   return {
@@ -118,6 +166,7 @@ export function buildReport(
     total: summarize(testCases, 'TOTAL'),
     byScope: scopes.map((a) => summarize(testCases.filter((p) => p.scope === a), a)),
     tests: testCases,
+    leaks: meta.leaks ?? [],
   };
 }
 
@@ -137,9 +186,16 @@ export function renderMarkdown(report: Report): string {
       return `- **${p.spanish}** (${p.scope})\n  - expected: ${p.expected}\n  - obtained: ${p.obtained || '—'}\n  - ${status}${missing}`;
     })
     .join('\n');
+  const leaks = report.leaks.length
+    ? `> **Warning: ${report.leaks.length} tests leak through the grammar rules** (a rule quotes their answer; ` +
+      'the score is inflated):\n' +
+      report.leaks.map((l) => `> - ${l.spanish} — rule ${l.rule} contains «${l.words}»`).join('\n') +
+      '\n\n'
+    : '';
   return (
     `# Translator evaluation — ${report.date.slice(0, 16).replace('T', ' ')}\n\n` +
     `Engine: ${report.provider ?? '—'} · model: ${report.model ?? '—'} · tests: ${report.total.tests}\n\n` +
+    leaks +
     '| scope | tests | exact | mean chrF | without equivalent | errors |\n' +
     '|---|---:|---:|---:|---:|---:|\n' +
     `${rows}\n\n## Details\n\n${detail}\n`

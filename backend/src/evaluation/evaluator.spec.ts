@@ -7,6 +7,7 @@ import {
   renderMarkdown,
   summarize,
   comparableText,
+  ruleLeaks,
 } from './evaluator';
 
 describe('exact match', () => {
@@ -64,6 +65,33 @@ describe('evaluateTest and summary', () => {
     expect(md).toContain('| scope | tests | exact | mean chrF | without equivalent | errors |');
     expect(md).toContain('| familia | 1 | 1 (100.0 %) |');
     expect(md).toContain('**mi mamá cocina** (familia)');
+    expect(report.leaks).toEqual([]);
+    expect(md).not.toContain('leak');
+  });
+
+  it('flags tests whose answer a grammar rule quotes (two consecutive words, with ʉ and ñ)', () => {
+    const tests = [
+      { spanish: 'Yo fui el último.', expectedDamana: 'Ra isigaka nakanarga', scope: 'gramatica' },
+      { spanish: 'Es pequeño.', expectedDamana: 'akuiangʉma nʉnka', scope: 'gramatica' },
+      { spanish: 'El cielo.', expectedDamana: 'kʉñingui zhʉnka', scope: 'naturaleza' },
+      { spanish: 'Voy.', expectedDamana: 'nainga', scope: 'verbos' },
+    ];
+    const rules = [
+      { form: '-narga', baseExample: 'nai (ir)', ruleExample: 'ra isigaka nakanarga.', exampleTranslation: 'yo fui el último', notes: null },
+      // u instead of ʉ is another word: no leak
+      { form: 'nuka / nʉnka', baseExample: null, ruleExample: 'akuiangʉma nunka', exampleTranslation: null, notes: 'kʉñingui (cielo) suelto' },
+      // a single shared word is vocabulary, not a leak
+      { form: '-nga', baseExample: 'nai (ir)', ruleExample: 'nainga warrina', exampleTranslation: null, notes: null },
+    ];
+    const leaks = ruleLeaks(tests, rules);
+    expect(leaks).toEqual([
+      { spanish: 'Yo fui el último.', expected: 'Ra isigaka nakanarga', rule: '-narga', words: 'ra isigaka' },
+    ]);
+    const md = renderMarkdown(
+      buildReport([], { date: new Date('2026-12-02T20:00:00.000Z'), provider: 'anthropic', model: 'm', leaks }),
+    );
+    expect(md).toContain('Warning: 1 tests leak through the grammar rules');
+    expect(md).toContain('Yo fui el último. — rule -narga contains «ra isigaka»');
   });
 
   it('the report name carries date, time and sanitized model', () => {
