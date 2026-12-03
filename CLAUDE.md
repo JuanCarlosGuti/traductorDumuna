@@ -389,6 +389,21 @@ is not worth it. Do not propose reverting the translation.
   FUENTES.md, its words in `salida/fuentes/<source>.csv` and run the
   cross-check again; the approved NEW ones are added to
   corpus_vocabulario_v3.csv with their `fuente`.
+- Conference talks (Dec 3, 2026): Juan's own material (six meeting talks
+  from a WhatsApp chat and one assembly talk, prepared by speakers; he
+  owns it) in `material-externo/conferencias/`. `preparar_discursos.js`
+  cleans and aligns it into `discursos_2026-12_pares.csv` (263 pairs: 141
+  sentence pairs, 122 paragraph pairs; 16 Damana-only paragraphs set
+  aside). `cargar_discursos.js` (dry run; `--aplicar` writes) removes
+  what would clash — the «(nombre)» placeholder, pairs already in the
+  corpus or repeated, pairs containing a test answer, two Spanish typos —
+  leaves u spellings that the corpus also uses (duma, nekunkurra) for the
+  reviewer, reserves 1 in 10 sentences of 3-20 words as tests with scope
+  «discursos» (same FNV-1a hash as the importer; never one citing a rule
+  example) and appends the rest to corpus_frases_v2.csv with fuente
+  «discursos 2026-12 (WhatsApp|asamblea)». Approved by Juan and loaded on
+  Dec 3, 2026: 256 phrases, 6 tests; details in
+  `conferencias/discursos_2026-12_cambios.csv`. Rerunning it adds nothing.
 
 ## Data — /data folder (UTF-8 CSV with BOM)
 The file names and column headers below are the shared data format (also
@@ -397,8 +412,9 @@ Spanish. The importer maps the CSV headers to English names when reading.
 - corpus_oraciones.csv: id, damana, espanol, estado, fuente (~2,800
   pairs; estado = "aprobado" ~1,957 or "revisar" ~843, stored as
   `approved` / `review`). Biblical domain.
-- corpus_frases_v2.csv: fuente, damana, espanol, notas (~131 phrases from
-  meetings/questions). Everyday domain.
+- corpus_frases_v2.csv: fuente, damana, espanol, notas (387 phrases: 131
+  from meetings/questions + 256 from the conference talks loaded on Dec 3,
+  2026, see External material). Everyday domain.
 - corpus_vocabulario_v3.csv: espanol, damana, categoria, notas, fuente
   (1,806 entries on Dec 2, 2026: 918 from the Wiwa dictionary + 590
   "nativas 2026-10" + 35 from the external material loaded on Oct 21, 2026
@@ -439,7 +455,8 @@ Spanish. The importer maps the CSV headers to English names when reading.
   aproximación» (le = uguia, lo = awantka, su = nanzhe…); carro =
   shekunogua was left out because shekunogua is «burro» in batch 1.
 - pruebas_traduccion.csv: espanol, damana_esperado, ambito (written by the
-  importer; can be extended by hand). 48 rows come from batch 1.
+  importer; can be extended by hand). 54 rows: 48 from batch 1 and 6 with
+  scope «discursos» from the conference talks.
 - corpus.db (gitignored) is regenerated with `npm run import:corpus`.
 
 ## Domain rules (verified)
