@@ -249,39 +249,34 @@ export interface CourseLesson {
   examples: CourseExample[];
 }
 
-/** A real corpus sentence offered by the comment assistant. */
+/** A real corpus sentence the comment assistant built from. */
 export interface CommentSentence {
   source: CorpusSource;
   reference: string;
   damana: string;
   spanish: string;
-  /** How it relates to the idea; null when the engine did not pick it. */
-  why: string | null;
 }
 
-export interface CommentPiece {
-  text: string;
-  reference: string;
-  /** Whether the piece really appears in that sentence. */
-  found: boolean;
-}
+/** same: says the idea · close: a simpler or close message · part: only part of it. */
+export type Closeness = 'same' | 'close' | 'part';
 
-export interface CommentProposal {
+export interface CommentSuggestion {
   damana: string;
   meaning: string;
-  pieces: CommentPiece[];
+  closeness: Closeness;
+  note: string;
   /** Words in no corpus text or dictionary entry. */
   unknownWords: string[];
-  note: string;
-  confidence: number;
+  sources: CommentSentence[];
 }
 
 export interface CommentResponse {
   idea: string;
   /** false: no AI engine, only the word search. */
   engine: boolean;
+  simpler: string[];
   searches: string[];
+  suggestions: CommentSuggestion[];
+  /** Without an engine: the sentences that share the most words with the idea. */
   sentences: CommentSentence[];
-  alsoFound: CommentSentence[];
-  proposal: CommentProposal | null;
 }

@@ -8,32 +8,27 @@ const CLAUDE: TranslatorStatus = { available: true, provider: 'anthropic', model
 const IDEA = 'Jehová nos ayuda a superar las dificultades';
 
 // Made-up Damana: this public repo carries no real sentences from the speakers.
+const HELP = { source: 'phrases' as const, reference: 'frase 3 (Prueba)', damana: 'Jehová nainguneka ñingui', spanish: 'Jehová nos ayuda en los problemas' };
+const STRENGTH = { source: 'sentences' as const, reference: 'oración 8', damana: 'kʉñingui zhigua nʉnka', spanish: 'tenemos fuerzas' };
+
 const RESPONSE: CommentResponse = {
   idea: IDEA,
   engine: true,
-  searches: [IDEA, 'nos da fuerzas', 'problemas'],
-  sentences: [
+  simpler: ['Jehová nos ayuda cuando tenemos problemas', 'Jehová nos da fuerzas'],
+  searches: [IDEA, 'Jehová nos ayuda cuando tenemos problemas', 'Jehová nos da fuerzas', 'problemas'],
+  suggestions: [
+    { damana: 'Jehová nainguneka ñingui', meaning: 'Jehová nos ayuda en los problemas', closeness: 'same', note: 'Frase real tal cual.', unknownWords: [], sources: [HELP] },
     {
-      source: 'phrases',
-      reference: 'frase 3 (Prueba)',
-      damana: 'Jehová nainguneka ñingui',
-      spanish: 'Jehová nos ayuda en los problemas',
-      why: 'Dice casi lo mismo.',
+      damana: 'Jehová nainguneka. Nunka zhigua',
+      meaning: 'Jehová nos ayuda. Nos da fuerzas',
+      closeness: 'close',
+      note: 'Se juntaron dos frases.',
+      unknownWords: ['Nunka'],
+      sources: [HELP, STRENGTH],
     },
-    { source: 'sentences', reference: 'oración 8', damana: 'kʉñingui zhigua nʉnka', spanish: 'tenemos fuerzas', why: null },
+    { damana: 'kʉñingui zhigua', meaning: 'tenemos fuerzas', closeness: 'part', note: '', unknownWords: [], sources: [] },
   ],
-  alsoFound: [{ source: 'phrases', reference: 'frase 5 (Prueba)', damana: 'nʉnka gontka', spanish: 'hizo el agua', why: null }],
-  proposal: {
-    damana: 'Jehová nainguneka nunka',
-    meaning: 'Jehová nos ayuda siempre',
-    pieces: [
-      { text: 'Jehová nainguneka', reference: 'frase 3 (Prueba)', found: true },
-      { text: 'nunka', reference: 'oración 8', found: false },
-    ],
-    unknownWords: ['nunka'],
-    note: 'Se juntaron dos frases.',
-    confidence: 0.64,
-  },
+  sentences: [],
 };
 
 describe('Comentar', () => {
@@ -63,46 +58,52 @@ describe('Comentar', () => {
     await ask(`  ${IDEA}  `);
     const request = http.expectOne('/api/comment');
     expect(request.request.body).toEqual({ idea: IDEA });
-    expect(text(fixture)).toContain('suele tardar entre 10 y 20 s');
+    expect(text(fixture)).toContain('suele tardar unos 10 s');
     request.flush(RESPONSE);
     await settle(fixture);
     expect(text(fixture)).not.toContain('suele tardar');
   });
 
-  it('shows the built sentence, its pieces, the words outside the corpus and the real sentences', async () => {
+  it('shows each suggestion with how close it is, its meaning, its warnings and its sources', async () => {
     await start();
     await ask(IDEA);
     http.expectOne('/api/comment').flush(RESPONSE);
     await settle(fixture);
 
-    const page = text(fixture);
-    expect(page).toContain('Frase para tu comentario');
-    expect(page).toContain('Jehová nainguneka nunka');
-    expect(page).toContain('Dice: «Jehová nos ayuda siempre»');
-    expect(page).toContain('confianza 64 %');
-    expect(page).toContain('Estas palabras no están en el corpus');
-    expect(page).toContain('(no aparece igual en esa frase)');
-    expect(page).toContain('Buscó: Jehová nos ayuda a superar las dificultades · nos da fuerzas · problemas');
-
-    const sentences = queryAll(fixture, '.sentence');
-    expect(sentences).toHaveLength(2);
-    expect(sentences[0].textContent).toContain('Jehová nainguneka ñingui');
-    expect(sentences[0].textContent).toContain('Dice casi lo mismo.');
-    expect(sentences[1].textContent).toContain('kʉñingui zhigua nʉnka');
-    expect(queryAll(fixture, '[lang="mbp"]').length).toBeGreaterThan(3);
-    expect(page).toContain('Otras frases que encontró la búsqueda (1)');
+    expect(text(fixture)).toContain('Tu idea dicha más sencillo: «Jehová nos ayuda cuando tenemos problemas» · «Jehová nos da fuerzas»');
+    const cards = queryAll(fixture, '.suggestion');
+    expect(cards).toHaveLength(3);
+    expect(cards.map((c) => c.querySelector('.closeness')!.textContent!.trim())).toEqual([
+      'dice lo mismo',
+      'idea parecida',
+      'dice una parte',
+    ]);
+    expect(cards[1].querySelector('.closeness')!.classList).toContain('close');
+    expect(cards[0].textContent).toContain('Dice: «Jehová nos ayuda en los problemas»');
+    expect(cards[1].textContent).toContain('Estas palabras no están en el corpus');
+    expect(cards[1].textContent).toContain('De dónde sale (2 frases reales)');
+    expect(cards[1].textContent).toContain('kʉñingui zhigua nʉnka');
+    expect(cards[2].querySelector('details')).toBeNull();
+    expect(queryAll(fixture, '[lang="mbp"]').length).toBeGreaterThan(4);
   });
 
-  it('without an engine it explains that only the word search is shown', async () => {
+  it('says so when nothing in the corpus can say the idea', async () => {
+    await start();
+    await ask(IDEA);
+    http.expectOne('/api/comment').flush({ ...RESPONSE, suggestions: [] });
+    await settle(fixture);
+    expect(text(fixture)).toContain('No encontré en el corpus con qué decir esta idea');
+  });
+
+  it('without an engine it shows the word search with a notice', async () => {
     await start({ available: false, provider: null, model: null });
     await ask(IDEA);
-    http.expectOne('/api/comment').flush({ ...RESPONSE, engine: false, proposal: null, alsoFound: [] });
+    http.expectOne('/api/comment').flush({ ...RESPONSE, engine: false, simpler: [], suggestions: [], sentences: [HELP] });
     await settle(fixture);
 
-    const page = text(fixture);
-    expect(page).toContain('No hay motor de IA configurado');
-    expect(page).toContain('Frases del corpus con palabras de tu idea');
-    expect(page).not.toContain('Frase para tu comentario');
+    expect(text(fixture)).toContain('No hay motor de IA configurado');
+    expect(queryAll(fixture, '.sentence')[0].textContent).toContain('Jehová nainguneka ñingui');
+    expect(queryAll(fixture, '.suggestion')).toHaveLength(0);
   });
 
   it('shows the server message when the request fails', async () => {

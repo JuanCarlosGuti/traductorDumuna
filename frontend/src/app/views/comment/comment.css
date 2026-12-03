@@ -67,29 +67,42 @@
   border-left: 3px solid #b45309;
 }
 
-.proposal {
+.simpler {
   margin-top: 1.25rem;
+}
+
+.suggestion,
+.sentence {
+  margin-top: 0.75rem;
+}
+
+.suggestion {
   border-left: 4px solid var(--accent);
 }
 
-.result-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: 1rem;
-  flex-wrap: wrap;
+.suggestion p,
+.sentence p {
+  margin: 0.25rem 0;
 }
 
-.result-header h2 {
-  margin: 0;
-}
-
-.confidence {
+.closeness {
+  display: inline-block;
   font-size: 0.8rem;
-  border: 1px solid var(--border);
+  border: 1px solid currentColor;
   border-radius: 999px;
   padding: 0 0.6rem;
-  color: var(--muted);
+}
+
+.closeness.same {
+  color: #15803d;
+}
+
+.closeness.close {
+  color: var(--accent);
+}
+
+.closeness.part {
+  color: #b45309;
 }
 
 .damana {
@@ -98,36 +111,14 @@
 }
 
 .big {
-  font-size: 1.35rem;
-  margin: 0.75rem 0 0.25rem;
+  font-size: 1.25rem;
 }
 
-.pieces {
-  margin: 0;
-  padding-left: 1.2rem;
+.sources {
+  margin-top: 0.5rem;
 }
 
-.sentences {
-  margin-top: 1.5rem;
-}
-
-.sentence {
-  margin-bottom: 0.75rem;
-}
-
-.sentence p {
-  margin: 0.2rem 0;
-}
-
-.also {
-  margin-top: 1rem;
-}
-
-.also summary {
+.sources summary {
   cursor: pointer;
   color: var(--accent);
-}
-
-.searches {
-  margin-top: 1.5rem;
 }

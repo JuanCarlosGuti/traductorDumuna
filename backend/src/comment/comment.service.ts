@@ -1,6 +1,6 @@
 import { BadRequestException, Injectable, Logger } from '@nestjs/common';
 import { tokenizeDamana } from '../common/text/tokenizer';
-import { comparableDamana } from '../importer/course';
+import { FoundSense } from '../query/dictionary';
 import { Language } from '../query/query.enums';
 import { isAlmostEqual, RetrievalService, RetrievedFragment } from '../query/retrieval.service';
 import { TranslationService } from '../translation/translation.service';
@@ -9,27 +9,26 @@ import {
   buildComposeUserPrompt,
   buildSearchSystemPrompt,
   buildSearchUserPrompt,
-  ComposeAnswer,
   COMPOSE_SCHEMA,
   MAX_CANDIDATES,
+  MAX_WORDS,
   parseCompose,
-  parseSearches,
+  parseSearchStep,
   SEARCH_SCHEMA,
 } from './comment.prompt';
-import { CommentProposalDto, CommentResponseDto, CommentSentenceDto } from './dto/comment.dto';
+import { CommentResponseDto, CommentSentenceDto } from './dto/comment.dto';
 
 /** Sentences taken from each search before merging them. */
-const PER_SEARCH = 12;
+const PER_SEARCH = 10;
 /** Without an engine only the word search is left: its best sentences. */
 const WITHOUT_ENGINE = 8;
-/** Sentences the search found that the engine did not pick, shown apart. */
-const ALSO_FOUND = 8;
 
 /**
- * Comment assistant: from an idea in Spanish, real corpus sentences that say
- * it or something close, and a short proposal built only with their pieces.
- * Two engine calls: one rewords the idea into searches (the corpus is searched
- * by words, not by meaning), the other picks and builds from what they found.
+ * Comment assistant: from an idea in Spanish, several short ways to say it,
+ * or a close message, built only from corpus pieces. Two engine calls: the
+ * first rewords the idea into simpler Spanish and searches (the corpus is
+ * searched by words, not by meaning); the second builds the suggestions from
+ * the sentences and dictionary words those searches found.
  */
 @Injectable()
 export class CommentService {
@@ -48,10 +47,10 @@ export class CommentService {
       return {
         idea,
         engine: false,
+        simpler: [],
         searches: [idea],
-        sentences: this.search([idea]).slice(0, WITHOUT_ENGINE).map((f) => sentenceOf(f, null)),
-        alsoFound: [],
-        proposal: null,
+        suggestions: [],
+        sentences: this.search([idea]).slice(0, WITHOUT_ENGINE).map(sentenceOf),
       };
     }
 
@@ -61,31 +60,30 @@ export class CommentService {
       SEARCH_SCHEMA,
     );
     this.logger.log(this.translation.usageSummary('Comment search', first.usage, first.durationMs));
-    const searches = [idea, ...parseSearches(first.json, idea)];
-    const candidates = this.search(searches);
-    if (candidates.length === 0) {
-      return { idea, engine: true, searches, sentences: [], alsoFound: [], proposal: null };
-    }
+    const { simpler, searches } = parseSearchStep(first.json, idea);
+    const queries = [idea, ...simpler, ...searches];
+    const candidates = this.search(queries);
+    const words = this.words([idea, ...simpler]);
+    const empty = { idea, engine: true, simpler, searches: queries, suggestions: [], sentences: [] };
+    if (candidates.length === 0) return empty;
 
     const second = await this.translation.complete(
       buildComposeSystemPrompt(),
-      buildComposeUserPrompt(idea, candidates),
+      buildComposeUserPrompt(idea, simpler, candidates, words),
       COMPOSE_SCHEMA,
     );
-    this.logger.log(this.translation.usageSummary('Comment proposal', second.usage, second.durationMs));
-    const answer = parseCompose(second.json, candidates.length);
-    const picked = new Set(answer.chosen.map((c) => c.index));
+    this.logger.log(this.translation.usageSummary('Comment suggestions', second.usage, second.durationMs));
     return {
-      idea,
-      engine: true,
-      searches,
-      // Damana and Spanish come from the corpus, never from the model.
-      sentences: answer.chosen.map((c) => sentenceOf(candidates[c.index], c.why || null)),
-      alsoFound: candidates
-        .filter((_, i) => !picked.has(i))
-        .slice(0, ALSO_FOUND)
-        .map((f) => sentenceOf(f, null)),
-      proposal: this.proposalOf(answer, candidates),
+      ...empty,
+      suggestions: parseCompose(second.json, candidates.length).map((s) => ({
+        damana: s.damana,
+        meaning: s.meaning,
+        closeness: s.closeness,
+        note: s.note,
+        unknownWords: this.unknownWords(s.damana),
+        // The sources come from the corpus, never from the model.
+        sources: s.sources.map((i) => sentenceOf(candidates[i])),
+      })),
     };
   }
 
@@ -111,40 +109,35 @@ export class CommentService {
     return unique;
   }
 
-  /** The proposal with what the corpus backs: where each piece comes from and which words it lacks. */
-  private proposalOf(answer: ComposeAnswer, candidates: RetrievedFragment[]): CommentProposalDto | null {
-    if (!answer.proposal) return null;
-    const unknownWords: string[] = [];
-    for (const token of tokenizeDamana(answer.proposal)) {
-      if (this.retrieval.isAttestedWord(token.normalized)) continue;
-      if (!unknownWords.some((w) => w.toLowerCase() === token.original.toLowerCase())) {
-        unknownWords.push(token.original);
+  /** Dictionary words for the idea and its simpler versions; prefix guesses left out. */
+  private words(texts: string[]): FoundSense[] {
+    const words: FoundSense[] = [];
+    for (const text of texts) {
+      for (const sense of this.retrieval.lookUp(text, Language.spanish)) {
+        if (sense.match === 'possible') continue;
+        if (words.some((w) => w.spanish === sense.spanish && w.damana === sense.damana)) continue;
+        words.push(sense);
       }
     }
-    return {
-      damana: answer.proposal,
-      meaning: answer.meaning,
-      pieces: answer.pieces.map((p) => {
-        const from = candidates[p.index];
-        return {
-          text: p.text,
-          reference: from.reference,
-          found: ` ${comparableDamana(from.damana)} `.includes(` ${comparableDamana(p.text)} `),
-        };
-      }),
-      unknownWords,
-      note: answer.note,
-      confidence: answer.confidence,
-    };
+    return words.slice(0, MAX_WORDS);
+  }
+
+  /** Words of a suggestion found in no corpus text or dictionary entry. */
+  private unknownWords(damana: string): string[] {
+    const unknown: string[] = [];
+    for (const token of tokenizeDamana(damana)) {
+      if (this.retrieval.isAttestedWord(token.normalized)) continue;
+      if (!unknown.some((w) => w.toLowerCase() === token.original.toLowerCase())) unknown.push(token.original);
+    }
+    return unknown;
   }
 }
 
-function sentenceOf(fragment: RetrievedFragment, why: string | null): CommentSentenceDto {
+function sentenceOf(fragment: RetrievedFragment): CommentSentenceDto {
   return {
     source: fragment.source,
     reference: fragment.reference,
     damana: fragment.damana,
     spanish: fragment.spanish,
-    why,
   };
 }

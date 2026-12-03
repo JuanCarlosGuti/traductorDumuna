@@ -10,9 +10,9 @@ export class CommentController {
 
   @Post()
   @ApiOperation({
-    summary: 'Help with a meeting comment: real sentences close to an idea and a short proposal',
+    summary: 'Help with a meeting comment: several short ways to say an idea, or a close message, built from corpus pieces',
     description:
-      'The engine rewords the idea into Spanish searches, the corpus is searched by words with each one, and the engine picks the real sentences that say the idea or a close one and builds a short proposal only from their pieces. Unknown words and pieces that do not appear in their sentence are flagged. Without an engine it answers with the word search alone (engine=false).',
+      'The engine rewords the idea into simpler Spanish and searches, the corpus is searched by words with each one, and the engine builds up to four suggestions from the sentences and dictionary words found, each with its meaning, how close it is to the idea and the real sentences it comes from. Words found nowhere in the corpus are flagged. Without an engine it answers with the word search alone (engine=false).',
   })
   @ApiOkResponse({ type: CommentResponseDto })
   @ApiBadGatewayResponse({ description: 'Provider error or unparseable response' })

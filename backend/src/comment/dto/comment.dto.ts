@@ -1,6 +1,7 @@
 import { ApiProperty } from '@nestjs/swagger';
 import { IsNotEmpty, IsString, MaxLength } from 'class-validator';
 import { CorpusSource } from '../../query/query.enums';
+import { Closeness } from '../comment.prompt';
 
 export class CommentDto {
   @ApiProperty({
@@ -25,46 +26,32 @@ export class CommentSentenceDto {
 
   @ApiProperty()
   spanish!: string;
-
-  @ApiProperty({
-    nullable: true,
-    description: 'How it relates to the idea, in Spanish; null when the engine did not pick it',
-  })
-  why!: string | null;
 }
 
-export class CommentPieceDto {
-  @ApiProperty({ description: 'Piece of the proposal' })
-  text!: string;
-
-  @ApiProperty({ description: 'Corpus sentence it was copied from' })
-  reference!: string;
-
-  @ApiProperty({ description: 'Whether the piece really appears in that sentence' })
-  found!: boolean;
-}
-
-export class CommentProposalDto {
-  @ApiProperty({ description: 'Short Damana sentence built from corpus pieces' })
+export class CommentSuggestionDto {
+  @ApiProperty({ description: 'One to three short Damana sentences built from corpus pieces' })
   damana!: string;
 
   @ApiProperty({ description: 'What it really says, in Spanish' })
   meaning!: string;
 
-  @ApiProperty({ type: [CommentPieceDto] })
-  pieces!: CommentPieceDto[];
+  @ApiProperty({
+    enum: ['same', 'close', 'part'],
+    description: 'same: says the idea · close: a simpler or close message · part: only part of it',
+  })
+  closeness!: Closeness;
+
+  @ApiProperty({ description: 'How it was built and what is uncertain' })
+  note!: string;
 
   @ApiProperty({
     type: [String],
-    description: 'Words of the proposal found in no corpus text or dictionary entry (ʉ ≠ u, ñ ≠ n)',
+    description: 'Words found in no corpus text or dictionary entry (ʉ ≠ u, ñ ≠ n)',
   })
   unknownWords!: string[];
 
-  @ApiProperty({ description: 'What was changed or joined, and what is uncertain' })
-  note!: string;
-
-  @ApiProperty({ minimum: 0, maximum: 1 })
-  confidence!: number;
+  @ApiProperty({ type: [CommentSentenceDto], description: 'Real corpus sentences it was built from' })
+  sources!: CommentSentenceDto[];
 }
 
 export class CommentResponseDto {
@@ -74,15 +61,18 @@ export class CommentResponseDto {
   @ApiProperty({ description: 'false: no AI engine, only the word search over the corpus' })
   engine!: boolean;
 
-  @ApiProperty({ type: [String], description: 'Spanish queries searched: the idea and the engine’s rewordings' })
+  @ApiProperty({ type: [String], description: 'Simpler ways to say the idea, in Spanish (engine only)' })
+  simpler!: string[];
+
+  @ApiProperty({ type: [String], description: 'Every Spanish query searched in the corpus' })
   searches!: string[];
 
-  @ApiProperty({ type: [CommentSentenceDto], description: 'Real sentences that say the idea or a close one' })
+  @ApiProperty({ type: [CommentSuggestionDto], description: 'Ways to say the message (engine only)' })
+  suggestions!: CommentSuggestionDto[];
+
+  @ApiProperty({
+    type: [CommentSentenceDto],
+    description: 'Without an engine: the corpus sentences that share the most words with the idea',
+  })
   sentences!: CommentSentenceDto[];
-
-  @ApiProperty({ type: [CommentSentenceDto], description: 'Other sentences the search found' })
-  alsoFound!: CommentSentenceDto[];
-
-  @ApiProperty({ type: CommentProposalDto, nullable: true })
-  proposal!: CommentProposalDto | null;
 }

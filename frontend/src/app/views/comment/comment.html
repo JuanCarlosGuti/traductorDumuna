@@ -1,9 +1,8 @@
 <h1>Ayuda para comentar</h1>
 <p class="muted">
-  Escribe en español la idea que quieres decir en la reunión. El asistente busca
-  en el corpus frases reales que digan lo mismo o algo parecido y, con sus piezas,
-  arma una frase corta. Las frases reales están tal como las dijeron o escribieron
-  las hablantes; la frase armada puede tener errores.
+  Escribe en español lo que quieres decir en la reunión. El asistente te sugiere
+  varias formas cortas de decir esa idea, o una parecida, armadas con frases
+  reales del corpus. Debajo de cada sugerencia puedes ver de qué frases sale.
 </p>
 
 <form class="form" (submit)="ask($event)">
@@ -19,7 +18,7 @@
   ></textarea>
   <div class="controls">
     <button type="submit" class="button" [disabled]="loading() || !idea().trim()">
-      {{ loading() ? 'Buscando…' : 'Buscar frases' }}
+      {{ loading() ? 'Buscando…' : 'Sugerir frases' }}
     </button>
   </div>
   @if (loading()) {
@@ -35,76 +34,56 @@
 }
 
 @if (result(); as r) {
-  @if (!r.engine) {
-    <p class="panel notice small">
-      No hay motor de IA configurado: se muestran las frases del corpus que comparten
-      palabras con tu idea, sin frase armada.
-    </p>
-  }
+  @if (r.engine) {
+    @if (r.simpler.length) {
+      <p class="muted small simpler">Tu idea dicha más sencillo: «{{ r.simpler.join('» · «') }}»</p>
+    }
 
-  @if (r.proposal; as p) {
-    <section class="panel proposal" aria-labelledby="proposal-title">
-      <div class="result-header">
-        <h2 id="proposal-title">Frase para tu comentario</h2>
-        <span class="confidence">confianza {{ percent(p.confidence) }} %</span>
-      </div>
-      <p class="damana big" lang="mbp">{{ p.damana }}</p>
-      <p>Dice: «{{ p.meaning }}»</p>
-      @if (p.unknownWords.length) {
-        <p class="warning small">
-          Estas palabras no están en el corpus:
-          <strong lang="mbp">{{ p.unknownWords.join(', ') }}</strong>.
-          Mejor usa una de las frases reales de abajo.
-        </p>
-      }
-      @if (p.note) {
-        <p class="muted small">{{ p.note }}</p>
-      }
-      @if (p.pieces.length) {
-        <h3 class="small">De dónde sale cada pieza</h3>
-        <ul class="pieces small">
-          @for (piece of p.pieces; track $index) {
-            <li>
-              <span lang="mbp">{{ piece.text }}</span> — {{ piece.reference }}
-              @if (!piece.found) {
-                <span class="warning">(no aparece igual en esa frase)</span>
-              }
-            </li>
-          }
-        </ul>
-      }
-    </section>
-  } @else if (r.engine) {
-    <p class="muted">No se pudo armar una frase con lo que hay en el corpus para esta idea.</p>
-  }
-
-  <section class="sentences">
-    <h2>{{ r.engine ? 'Frases reales que dicen algo parecido' : 'Frases del corpus con palabras de tu idea' }}</h2>
-    @for (s of r.sentences; track $index) {
-      <article class="panel sentence">
-        <p class="damana" lang="mbp">{{ s.damana }}</p>
-        <p>{{ s.spanish }}</p>
-        @if (s.why) {
-          <p class="muted small">{{ s.why }}</p>
+    @for (s of r.suggestions; track $index) {
+      <article class="panel suggestion">
+        <span class="closeness" [class]="s.closeness">{{ closenessLabel(s.closeness) }}</span>
+        <p class="damana big" lang="mbp">{{ s.damana }}</p>
+        <p>Dice: «{{ s.meaning }}»</p>
+        @if (s.unknownWords.length) {
+          <p class="warning small">
+            Estas palabras no están en el corpus:
+            <strong lang="mbp">{{ s.unknownWords.join(', ') }}</strong>.
+          </p>
         }
-        <p class="muted small">{{ s.reference }}</p>
+        @if (s.note) {
+          <p class="muted small">{{ s.note }}</p>
+        }
+        @if (s.sources.length) {
+          <details class="sources">
+            <summary class="small">De dónde sale ({{ s.sources.length }} {{ s.sources.length === 1 ? 'frase real' : 'frases reales' }})</summary>
+            @for (f of s.sources; track $index) {
+              <p class="small">
+                <span class="damana" lang="mbp">{{ f.damana }}</span><br />
+                {{ f.spanish }} <span class="muted">· {{ f.reference }}</span>
+              </p>
+            }
+          </details>
+        }
       </article>
     } @empty {
-      <p class="muted">No encontró frases del corpus que digan algo parecido.</p>
+      <p class="muted">
+        No encontré en el corpus con qué decir esta idea. Prueba diciéndola más
+        sencillo o con otras palabras.
+      </p>
     }
-  </section>
-
-  @if (r.alsoFound.length) {
-    <details class="also">
-      <summary>Otras frases que encontró la búsqueda ({{ r.alsoFound.length }})</summary>
-      @for (s of r.alsoFound; track $index) {
-        <p class="small">
-          <span class="damana" lang="mbp">{{ s.damana }}</span><br />
-          {{ s.spanish }} <span class="muted">· {{ s.reference }}</span>
-        </p>
-      }
-    </details>
+  } @else {
+    <p class="panel notice small">
+      No hay motor de IA configurado: se muestran las frases del corpus que comparten
+      palabras con tu idea, sin sugerencias armadas.
+    </p>
+    @for (f of r.sentences; track $index) {
+      <article class="panel sentence">
+        <p class="damana" lang="mbp">{{ f.damana }}</p>
+        <p>{{ f.spanish }}</p>
+        <p class="muted small">{{ f.reference }}</p>
+      </article>
+    } @empty {
+      <p class="muted">No encontró frases del corpus con palabras de tu idea.</p>
+    }
   }
-
-  <p class="muted small searches">Buscó: {{ r.searches.join(' · ') }}</p>
 }

@@ -318,25 +318,35 @@ is not worth it. Do not propose reverting the translation.
   what the corpus already has. Tab «Comentar» (`/comentar`,
   `frontend/src/app/views/comment/`), API `POST /api/comment`
   (`backend/src/comment/`). It is not the translator: it does not try to
-  say the exact sentence, it looks for real sentences that say it or
-  something close.
+  say the exact sentence, it offers several ways to convey the same or a
+  close message with what the corpus has.
 - Two engine calls through `TranslationService.complete()` (same engine,
-  model, effort and errors as the translator): (1) the idea is reworded
-  into up to 5 Spanish searches, because retrieval is TF-IDF over words,
-  not meaning; (2) the idea plus up to 30 candidates (the union of
-  `RetrievalService.similar` over the idea and each search, best score
-  kept, near-duplicates out) go to the model, which picks up to 5 real
-  sentences with a reason and builds ONE short proposal only from their
-  pieces, with its honest meaning, the source of each piece, a note and a
-  confidence. About 9-10 s with Claude at effort low.
-- Guards: the Damana and Spanish of the picked sentences come from the
-  corpus, never from the model (it answers with candidate numbers);
-  `RetrievalService.isAttestedWord` flags proposal words found in no corpus
-  text or dictionary entry (ʉ ≠ u, ñ ≠ n), and each piece says whether it
-  really appears in its sentence. Nothing is recorded (no translations
-  row, no pending items).
+  model, effort and errors as the translator): (1) the idea is rewritten
+  as up to 3 simpler Spanish sentences in the corpus's plain style plus up
+  to 5 keyword searches, because retrieval is TF-IDF over words, not
+  meaning; (2) the idea, the simpler versions, up to 30 candidate
+  sentences (the union of `RetrievalService.similar` over every query,
+  best score kept, near-duplicates out) and up to 30 dictionary words
+  (`RetrievalService.lookUp` over the idea and simpler versions, prefix
+  guesses left out) go to the model, which returns up to 4 suggestions:
+  one to three short sentences each, built from candidate pieces or a
+  dictionary swap, with their real meaning, closeness (same / close /
+  part), the candidates used and a note. About 8-11 s with Claude at
+  effort low.
+- First owner feedback (Dec 3, 2026): the first version (picked real
+  sentences plus ONE proposal) «puts examples of different things,
+  sometimes unrelated». Hence the rules in the prompt: every suggestion
+  must convey the idea or a close message (never one that only shares a
+  word or topic), short sentences (a long candidate is trimmed to the
+  piece that carries the message), and really different suggestions.
+- Guards: the sources under each suggestion come from the corpus, never
+  from the model (it answers with candidate numbers);
+  `RetrievalService.isAttestedWord` flags suggestion words found in no
+  corpus text or dictionary entry (ʉ ≠ u, ñ ≠ n). Nothing is recorded (no
+  translations row, no pending items).
 - Without an engine it still answers with the word search alone
-  (`engine: false`, no proposal); the browser tests use that path.
+  (`engine: false`, `sentences`, no suggestions); the browser tests use
+  that path.
 
 ## Course «Frases sencillas» (Dec 2026)
 - Owner request (Dec 3, 2026): a course in the app on building simple

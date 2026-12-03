@@ -236,12 +236,17 @@ export class RetrievalService {
   retrieveContext(text: string, language: Language): RetrievedContext {
     const selection = selectRules(text, language, this.getRules());
     return {
-      dictionary: this.getDictionary().search(text, language),
+      dictionary: this.lookUp(text, language),
       properNames: this.properNamesIn(text),
       triggers: selection.triggers,
       rules: selection.rules,
       examples: this.examplesByDomain(text, language),
     };
+  }
+
+  /** Word-by-word dictionary senses for a text, as the translator prompt carries them. */
+  lookUp(text: string, language: Language): FoundSense[] {
+    return this.getDictionary().search(text, language);
   }
 
   /** Similarity examples with per-domain quotas and no near-duplicates. */

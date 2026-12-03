@@ -12,7 +12,7 @@ import { TRANSLATOR_CONFIG } from '../src/translation/translator-config.provider
 import { TranslationModule } from '../src/translation/translation.module';
 
 // Without an engine the comment assistant still answers with the word search:
-// real sentences, no proposal. Made-up Damana: no speakers' sentences here.
+// real sentences, no suggestions. Made-up Damana: no speakers' sentences here.
 describe('Comment assistant (e2e, no engine configured)', () => {
   let app: INestApplication;
 
@@ -46,10 +46,10 @@ describe('Comment assistant (e2e, no engine configured)', () => {
     expect(res.body).toEqual({
       idea: 'Jehová nos ayuda en las dificultades',
       engine: false,
+      simpler: [],
       searches: ['Jehová nos ayuda en las dificultades'],
-      sentences: [expect.objectContaining({ damana: 'Jehová nainguneka ñingui', why: null })],
-      alsoFound: [],
-      proposal: null,
+      suggestions: [],
+      sentences: [expect.objectContaining({ damana: 'Jehová nainguneka ñingui' })],
     });
   });
 
