@@ -296,7 +296,13 @@ is not worth it. Do not propose reverting the translation.
   synonyms, polysemy, accent, spelling, u/ʉ, entries to clarify, book words
   and Damana words without meaning. Its name matches the elicitation
   pattern on purpose: sheet 2 is the only one with `palabra_es`, so the
-  importer absorbs it when it comes back. The other answers are collected
+  importer absorbs it when it comes back. Every sheet starts with a green
+  row marked EJEMPLO, already filled, with an Excel note on each cell
+  explaining what goes there (owner request); its examples use words and
+  sentences already in the corpus or rows marked as invented, so they do
+  not suggest answers to the real questions. The importer skips any row
+  whose id starts with EJEMPLO (`EXAMPLE_ROW_ID` in
+  importer/elicitation.ts) and so does the answer reader. The other answers are collected
   by `herramientas/leer_respuestas_validacion.js` into
   `respuestas_validacion_<date>.csv`; with `--aplicar` it applies only the
   clear grammar verdicts to reglas_damana.xlsx (sí → «CONFIRMADA por el
