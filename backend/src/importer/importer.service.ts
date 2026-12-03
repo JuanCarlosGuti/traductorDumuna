@@ -17,9 +17,21 @@ import {
 } from './elicitation';
 import { VocabularyCoverage } from './vocabulary-coverage';
 import { headerKey, column, ReadSheet, readWorkbook } from './read-excel';
+import {
+  COURSE_FILE,
+  CorpusAttestation,
+  CorpusText,
+  CourseLessonInput,
+  CourseRejection,
+  parseCourseFile,
+  planCourse,
+} from './course';
+import { CorpusSource } from '../query/query.enums';
 import { writeTests } from './tests-csv';
 
 export const VOCABULARY_FILE = 'corpus_vocabulario_v3.csv';
+/** Byte order mark, built numerically so the source file stays plain ASCII here. */
+const BOM = new RegExp('^' + String.fromCharCode(0xfeff));
 export const RULES_FILE = 'reglas_damana.xlsx';
 /** formato_elicitacion.xlsx, formato_elicitacion_lote1.xlsx, …_pendientes_2026-10-03.xlsx */
 export const ELICITATION_PATTERN = /^formato_elicitacion.*\.xlsx$/i;
@@ -39,6 +51,14 @@ export interface ElicitationStats {
   repeatedIds: number;
 }
 
+export interface CourseStats {
+  /** false when there is no curso_frases_sencillas.json (sample corpus). */
+  present: boolean;
+  lessons: number;
+  examples: number;
+  rejected: CourseRejection[];
+}
+
 export interface ImportStats {
   sentences: number;
   phrases: number;
@@ -47,6 +67,8 @@ export interface ImportStats {
   rules: number;
   properNames: number;
   elicitation: ElicitationStats;
+  /** The course «Frases sencillas»: only examples found in the corpus get in. */
+  course: CourseStats;
   /** Rows left in pruebas_traduccion.csv after merging. */
   testsInFile: number;
   totalTokens: number;
@@ -159,6 +181,10 @@ export class ImporterService {
     const { rules: rules, names: names } = await this.readRules(dataDir);
     const elicitation = await this.readElicitation(dataDir);
     const plan = planElicitation(elicitation.rows);
+    const course = this.readCourse(dataDir);
+    const courseStats: CourseStats = { present: course !== null, lessons: 0, examples: 0, rejected: [] };
+    // Every corpus sentence, as it is stored: the course may only quote these.
+    const corpusTexts: CorpusText[] = [];
     const now = new Date().toISOString();
     // What the vocabulary already knows is not requested from the speakers (they
     // charge per word): an unfilled row whose word already exists is not
@@ -175,7 +201,8 @@ export class ImporterService {
       this.db.exec(
         'DELETE FROM damana_tokens; DELETE FROM sentences; DELETE FROM phrases; ' +
           'DELETE FROM vocabulary; DELETE FROM conjugations; ' +
-          'DELETE FROM rules; DELETE FROM proper_names;',
+          'DELETE FROM rules; DELETE FROM proper_names; ' +
+          'DELETE FROM course_examples; DELETE FROM course_lessons;',
       );
 
       // Damana columns go through fixDamanaSpelling (ü→ʉ, see
@@ -195,6 +222,7 @@ export class ImporterService {
           sentenceDomain(row.source),
         );
         this.tokenize(damana, 'sentences', info.lastInsertRowid as number);
+        corpusTexts.push({ source: CorpusSource.sentences, ref: row.id, damana });
       }
 
       const insPhrase = this.db.prepare(
@@ -210,6 +238,7 @@ export class ImporterService {
           CorpusDomain.everyday,
         );
         this.tokenize(damana, 'phrases', info.lastInsertRowid as number);
+        corpusTexts.push({ source: CorpusSource.phrases, ref: String(info.lastInsertRowid), damana });
       }
 
       const insVocabulary = this.db.prepare(
@@ -236,6 +265,7 @@ export class ImporterService {
         const damana = fixDamanaSpelling(row.damana);
         const info = insConjugation.run(damana, row.spanish, row.lemma, row.source, row.notes);
         this.tokenize(damana, 'conjugations', info.lastInsertRowid as number);
+        corpusTexts.push({ source: CorpusSource.conjugations, ref: String(info.lastInsertRowid), damana });
       }
 
       const insRule = this.db.prepare(
@@ -280,6 +310,7 @@ export class ImporterService {
           CorpusDomain.everyday,
         );
         this.tokenize(o.damana, 'sentences', info.lastInsertRowid as number);
+        corpusTexts.push({ source: CorpusSource.sentences, ref: o.externalId, damana: o.damana });
       }
       for (const p of plan.pending) {
         if (coverage.coversSpanish(p.word)) continue;
@@ -293,6 +324,36 @@ export class ImporterService {
           closedByVocabulary += 1;
         }
       }
+
+      if (course) {
+        const coursePlan = planCourse(course, new CorpusAttestation(corpusTexts));
+        const insLesson = this.db.prepare(
+          `INSERT INTO course_lessons (slug, position, title, status, explanation, pattern, variants)
+           VALUES (?, ?, ?, ?, ?, ?, ?)`,
+        );
+        const insExample = this.db.prepare(
+          `INSERT INTO course_examples
+             (lesson_slug, position, damana, spanish, mark, attested_source, attested_ref)
+           VALUES (?, ?, ?, ?, ?, ?, ?)`,
+        );
+        coursePlan.lessons.forEach((lesson, i) => {
+          insLesson.run(
+            lesson.slug,
+            i + 1,
+            lesson.title,
+            lesson.status,
+            lesson.explanation,
+            lesson.pattern,
+            lesson.variants.length ? JSON.stringify(lesson.variants) : null,
+          );
+          lesson.examples.forEach((e, j) => {
+            insExample.run(lesson.slug, j + 1, e.damana, e.spanish, e.mark, e.source, e.ref);
+          });
+        });
+        courseStats.lessons = coursePlan.lessons.length;
+        courseStats.examples = coursePlan.lessons.reduce((n, l) => n + l.examples.length, 0);
+        courseStats.rejected = coursePlan.rejected;
+      }
     });
     insertAll();
 
@@ -300,7 +361,19 @@ export class ImporterService {
     return this.statistics(rules.length, names.length, elicitation, plan, testCases.total, {
       coveredByVocabulary: coveredByVocabulary,
       closedByVocabulary: closedByVocabulary,
-    });
+    }, courseStats);
+  }
+
+  /**
+   * curso_frases_sencillas.json, optional (the sample corpus has a tiny one;
+   * a corpus without it simply has no course). A malformed file throws.
+   */
+  private readCourse(dataDir: string): CourseLessonInput[] | null {
+    const filePath = path.join(dataDir, COURSE_FILE);
+    if (!fs.existsSync(filePath)) return null;
+    // Editors on Windows may save it with a BOM, which JSON.parse rejects.
+    const raw = fs.readFileSync(filePath, 'utf8').replace(BOM, '');
+    return parseCourseFile(JSON.parse(raw));
   }
 
   private readCsv<T>(dataDir: string, name: string): T[] {
@@ -403,6 +476,7 @@ export class ImporterService {
     plan: ElicitationPlan,
     testsInFile: number,
     coverage: { coveredByVocabulary: number; closedByVocabulary: number },
+    course: CourseStats,
   ): ImportStats {
     const count = (table: string): number =>
       (this.db.prepare(`SELECT COUNT(*) AS n FROM ${table}`).get() as { n: number }).n;
@@ -436,6 +510,7 @@ export class ImporterService {
         closedByVocabulary: coverage.closedByVocabulary,
         repeatedIds: plan.repeatedIds,
       },
+      course: course,
       testsInFile: testsInFile,
       totalTokens: count('damana_tokens'),
       topWords: topWords,

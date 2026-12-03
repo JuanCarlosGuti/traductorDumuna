@@ -1,14 +1,24 @@
 import Database from 'better-sqlite3';
 import { runMigrations } from './migrations';
 
-const CURRENT_VERSION = 7;
+const CURRENT_VERSION = 9;
 
 /**
  * Leaves a freshly migrated database as if it had stayed at an earlier
  * version: removes what later versions added and rolls back
  * user_version. This tests that migrations run over real data.
  */
-function rollBackTo(db: Database.Database, version: 4 | 5 | 6): void {
+function rollBackTo(db: Database.Database, version: 4 | 5 | 6 | 7 | 8): void {
+  if (version === 8) {
+    db.exec('ALTER TABLE course_lessons DROP COLUMN variants;');
+    db.pragma('user_version = 8');
+    return;
+  }
+  db.exec('DROP TABLE course_examples; DROP TABLE course_lessons;');
+  if (version === 7) {
+    db.pragma('user_version = 7');
+    return;
+  }
   db.exec(`
     ALTER TABLE translations DROP COLUMN input_tokens;
     ALTER TABLE translations DROP COLUMN output_tokens;
@@ -64,6 +74,8 @@ describe('runMigrations', () => {
       .map((f: any) => f.name);
     expect(tables).toEqual([
       'conjugations',
+      'course_examples',
+      'course_lessons',
       'damana_tokens',
       'pending_items',
       'phrases',
@@ -165,6 +177,43 @@ describe('runMigrations', () => {
     expect(row.input_tokens).toBeNull();
     expect(row.cache_read_tokens).toBeNull();
     expect(row.duration_ms).toBeNull();
+    db.close();
+  });
+
+  it('v8 adds the course tables and keeps the runtime rows (database stopped at v7, with ʉ and ñ)', () => {
+    const db = new Database(':memory:');
+    runMigrations(db);
+    rollBackTo(db, 7);
+    db.prepare(
+      "INSERT INTO srs_progress (word, next_review, updated_at) VALUES ('kʉñingui', '2026-12-01', '2026-12-01')",
+    ).run();
+
+    runMigrations(db);
+
+    expect(db.pragma('user_version', { simple: true })).toBe(CURRENT_VERSION);
+    expect(db.prepare('SELECT word FROM srs_progress').get()).toEqual({ word: 'kʉñingui' });
+    db.prepare(
+      "INSERT INTO course_lessons (slug, position, title, status, explanation) VALUES ('es', 1, 'Es y está', 'hypothesis', 'x')",
+    ).run();
+    db.prepare(
+      "INSERT INTO course_examples (lesson_slug, position, damana, spanish, mark, attested_source, attested_ref) VALUES ('es', 1, 'shkua tua nʉnka', 'El uno es.', 'nʉnka', 'sentences', 's1')",
+    ).run();
+    expect(db.prepare('SELECT damana FROM course_examples').get()).toEqual({ damana: 'shkua tua nʉnka' });
+    db.close();
+  });
+
+  it('v9 adds the variants column to existing lessons (database stopped at v8)', () => {
+    const db = new Database(':memory:');
+    runMigrations(db);
+    rollBackTo(db, 8);
+    db.prepare(
+      "INSERT INTO course_lessons (slug, position, title, status, explanation) VALUES ('donde', 1, 'Dónde', 'hypothesis', 'ñ y ʉ')",
+    ).run();
+
+    runMigrations(db);
+
+    expect(db.pragma('user_version', { simple: true })).toBe(CURRENT_VERSION);
+    expect(db.prepare('SELECT explanation, variants FROM course_lessons').get()).toEqual({ explanation: 'ñ y ʉ', variants: null });
     db.close();
   });
 

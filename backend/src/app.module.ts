@@ -11,6 +11,7 @@ import { PendingModule } from './pending/pending.module';
 import { HealthModule } from './health/health.module';
 import { SrsModule } from './srs/srs.module';
 import { TranslationModule } from './translation/translation.module';
+import { CourseModule } from './course/course.module';
 
 // backend/public: where the frontend leaves its build (npm run build -w frontend).
 // In dev __dirname is backend/src and compiled it is backend/dist; in both
@@ -30,6 +31,7 @@ const PUBLIC_PATH = path.resolve(__dirname, '..', 'public');
     SrsModule,
     TranslationModule,
     PendingModule,
+    CourseModule,
     HealthModule,
     ...(fs.existsSync(PUBLIC_PATH)
       ? [

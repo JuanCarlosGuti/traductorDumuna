@@ -9,6 +9,7 @@ import { ConfigAuth } from '../src/auth/auth.config';
 import { MAX_ATTEMPTS } from '../src/auth/auth.service';
 import { configureApp } from '../src/configure-app';
 import { QueryModule } from '../src/query/query.module';
+import { CourseModule } from '../src/course/course.module';
 import { DatabaseModule } from '../src/database/database.module';
 import { ImporterModule } from '../src/importer/importer.module';
 import { ImporterService } from '../src/importer/importer.service';
@@ -63,6 +64,7 @@ async function createApp(configAuth: ConfigAuth): Promise<{
       DatabaseModule.forRoot({ dbPath: ':memory:' }),
       ImporterModule,
       QueryModule,
+      CourseModule,
     ],
   }).compile();
   const app = moduleRef.createNestApplication();
@@ -170,7 +172,7 @@ describe('Authentication (e2e)', () => {
 
   it('the guard is global: it closes all controllers, not just one', async () => {
     // Routes from different controllers; none is marked as public.
-    for (const filePath of ['/api/vocabulary', '/api/phrases', '/api/grammar/lemmas']) {
+    for (const filePath of ['/api/vocabulary', '/api/phrases', '/api/grammar/lemmas', '/api/course']) {
       await request(app.getHttpServer()).get(filePath).expect(401);
     }
   });

@@ -1,0 +1,26 @@
+{
+  "nota": "Curso de MUESTRA con el corpus de muestra de este repositorio. El curso real está en el repo privado de datos. Cada ejemplo tiene que existir en el corpus o el importador lo rechaza.",
+  "lecciones": [
+    {
+      "id": "muestra-es",
+      "titulo": "Lección de muestra: nʉnka",
+      "estado": "hipotesis",
+      "explicacion": "Lección de muestra para probar la app: en estas oraciones aparece nʉnka, que en el corpus de muestra significa «agua».",
+      "patron": "… nʉnka …",
+      "ejemplos": [
+        { "damana": "nʉnka shkua gontka", "espanol": "el agua es una", "marca": "nʉnka" },
+        { "damana": "Jehovága nʉnka kʉñingui gontka", "espanol": "Jehová hizo el agua del cielo", "marca": "-ga" },
+        { "damana": "¿Zhinzhoma nʉnka nanu?", "espanol": "¿Conoces el agua?", "marca": "nʉnka" }
+      ]
+    },
+    {
+      "id": "muestra-frases",
+      "titulo": "Lección de muestra: frases",
+      "estado": "frases",
+      "explicacion": "Una frase hecha del corpus de muestra, con ñ.",
+      "ejemplos": [
+        { "damana": "ñingui tua ukurra", "espanol": "otra vez al monte", "marca": "ñingui" }
+      ]
+    }
+  ]
+}

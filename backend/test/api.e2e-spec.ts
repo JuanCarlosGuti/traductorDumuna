@@ -6,6 +6,7 @@ import * as path from 'path';
 import request from 'supertest';
 import { configureApp } from '../src/configure-app';
 import { QueryModule } from '../src/query/query.module';
+import { CourseModule } from '../src/course/course.module';
 import { DatabaseModule } from '../src/database/database.module';
 import { ImporterModule } from '../src/importer/importer.module';
 import { ImporterService } from '../src/importer/importer.service';
@@ -53,11 +54,35 @@ describe('REST API (e2e, in-memory SQLite with mini-corpus v3)', () => {
       'utf8',
     );
 
+    // Course: one real sentence, one with a mark and one that is not in the corpus.
+    fs.writeFileSync(
+      path.join(dirTmp, 'curso_frases_sencillas.json'),
+      JSON.stringify({
+        lecciones: [
+          {
+            id: 'muestra',
+            titulo: 'Lección de muestra',
+            estado: 'hipotesis',
+            explicacion: 'nʉnka aparece al final.',
+            patron: '… nʉnka',
+            variantes: [['nʉnka', 'nunka']],
+            ejemplos: [
+              { damana: 'nʉnka shkua', espanol: 'el agua es una', marca: 'nʉnka' },
+              { damana: '¿Zhinzhoma nʉnka nanu?', espanol: '¿Conoces el agua?' },
+              { damana: 'kʉñingui inventada', espanol: 'no existe' },
+            ],
+          },
+        ],
+      }),
+      'utf8',
+    );
+
     const moduleRef = await Test.createTestingModule({
       imports: [
         DatabaseModule.forRoot({ dbPath: ':memory:' }),
         ImporterModule,
         QueryModule,
+        CourseModule,
       ],
     }).compile();
     app = moduleRef.createNestApplication();
@@ -232,6 +257,28 @@ describe('REST API (e2e, in-memory SQLite with mini-corpus v3)', () => {
 
     it('404 for a nonexistent lemma', async () => {
       await request(app.getHttpServer()).get('/api/grammar/lemmas/volar').expect(404);
+    });
+  });
+
+  describe('GET /api/course', () => {
+    it('returns the lessons with only corpus sentences, the mark and the word-by-word gloss (ʉ intact)', async () => {
+      const res = await request(app.getHttpServer()).get('/api/course').expect(200);
+      expect(res.body).toHaveLength(1);
+      const [lesson] = res.body;
+      expect(lesson).toMatchObject({
+        slug: 'muestra',
+        title: 'Lección de muestra',
+        status: 'hypothesis',
+        pattern: '… nʉnka',
+        variants: [['nʉnka', 'nunka']],
+      });
+      expect(lesson.examples.map((e: any) => e.damana)).toEqual(['nʉnka shkua', '¿Zhinzhoma nʉnka nanu?']);
+      expect(lesson.examples[0]).toMatchObject({ mark: 'nʉnka', attestedSource: 'sentences', attestedRef: 'o2' });
+      expect(lesson.examples[0].gloss).toEqual([
+        { word: 'nʉnka', meaning: 'agua', base: null },
+        { word: 'shkua', meaning: null, base: null },
+      ]);
+      expect(lesson.examples[1]).toMatchObject({ mark: null, attestedSource: 'phrases' });
     });
   });
 

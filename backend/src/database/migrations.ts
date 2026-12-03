@@ -212,6 +212,36 @@ const MIGRATIONS: string[] = [
   ALTER TABLE translations ADD COLUMN cache_creation_tokens INTEGER;
   ALTER TABLE translations ADD COLUMN duration_ms INTEGER;
   `,
+  // v8 (Dec 2026): the course «Frases sencillas». Content tables, rebuilt on
+  // every import from curso_frases_sencillas.json; every example must be a
+  // sentence that exists in the corpus (attested_source / attested_ref say
+  // where it was found).
+  `
+  CREATE TABLE course_lessons (
+    slug TEXT PRIMARY KEY,
+    position INTEGER NOT NULL,
+    title TEXT NOT NULL,
+    status TEXT NOT NULL,
+    explanation TEXT NOT NULL,
+    pattern TEXT
+  );
+
+  CREATE TABLE course_examples (
+    lesson_slug TEXT NOT NULL REFERENCES course_lessons (slug),
+    position INTEGER NOT NULL,
+    damana TEXT NOT NULL,
+    spanish TEXT NOT NULL,
+    mark TEXT,
+    attested_source TEXT NOT NULL,
+    attested_ref TEXT NOT NULL
+  );
+  `,
+  // v9: marks that are written variants of the same thing in a lesson
+  // (-mba / -nba): the exercises never offer one as a wrong answer for the
+  // other. JSON list of lists; NULL = none.
+  `
+  ALTER TABLE course_lessons ADD COLUMN variants TEXT;
+  `,
 ];
 
 /**

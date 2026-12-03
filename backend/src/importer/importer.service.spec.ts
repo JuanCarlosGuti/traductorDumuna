@@ -101,6 +101,33 @@ async function writeRules(dir: string): Promise<void> {
   ]);
 }
 
+/** A course whose examples come from the fixtures above, plus three that must not get in. */
+function writeCourse(dir: string): void {
+  const course = {
+    lecciones: [
+      {
+        id: 'muestra',
+        titulo: 'Lección de muestra',
+        estado: 'hipotesis',
+        explicacion: 'nʉnka y ñingui.',
+        variantes: [['-rra', '-kurra']],
+        ejemplos: [
+          // sentence o1 has a line break in the CSV: it still counts
+          { damana: 'nʉnka kʉñingui gontka ñingui tua ukurra', espanol: 'Dios hizo el agua', marca: 'ñingui' },
+          { damana: "Shke'ta ukurra", espanol: 'anda ligero', marca: '-rra' },
+          // elicitation sentence written with ü and u+ in the batch
+          { damana: 'nʉnka se nʉka', espanol: 'El agua está fría.', marca: 'nʉnka' },
+          // reserved as a test: it is not a corpus sentence
+          { damana: 'Ranzhe urraga aikuia', espanol: 'Mi casa es grande.' },
+          { damana: 'esto no existe', espanol: 'x' },
+          { damana: '¿Zhinzhoma nanu? 42', espanol: '¿Conoces?', marca: '-mba' },
+        ],
+      },
+    ],
+  };
+  fs.writeFileSync(path.join(dir, 'curso_frases_sencillas.json'), BOM + JSON.stringify(course), 'utf8');
+}
+
 async function writeBatch(dir: string, name: string, rows: string[][]): Promise<void> {
   await writeExcel(path.join(dir, name), [
     { name: 'instrucciones', rows: [['LOTE DE PRUEBA'], ['Solo se llenan las columnas amarillas.']] },
@@ -118,6 +145,7 @@ describe('ImporterService (corpus v3 + rules + elicitation)', () => {
     writeCsvs(dirTmp);
     await writeRules(dirTmp);
     await writeBatch(dirTmp, 'formato_elicitacion_lote1.xlsx', BATCH_1);
+    writeCourse(dirTmp);
   });
 
   afterAll(() => {
@@ -197,6 +225,32 @@ describe('ImporterService (corpus v3 + rules + elicitation)', () => {
     expect(rows('SELECT domain FROM phrases').map((f) => f.domain)).toEqual(['everyday', 'everyday']);
   });
 
+  it('imports the course with only examples found in the corpus (ʉ and ñ intact) and reports the rest', async () => {
+    const stats = await service.importAll(dirTmp);
+    expect(stats.course).toEqual({
+      present: true,
+      lessons: 1,
+      examples: 4,
+      rejected: [
+        { lesson: 'muestra', damana: 'Ranzhe urraga aikuia', reason: 'not in the corpus' },
+        { lesson: 'muestra', damana: 'esto no existe', reason: 'not in the corpus' },
+        { lesson: 'muestra', damana: '¿Zhinzhoma nanu? 42', reason: 'mark «-mba» not in the sentence (dropped)' },
+      ],
+    });
+    expect(rows('SELECT slug, position, title, status, variants FROM course_lessons')).toEqual([
+      { slug: 'muestra', position: 1, title: 'Lección de muestra', status: 'hypothesis', variants: '[["-rra","-kurra"]]' },
+    ]);
+    const examples = rows('SELECT damana, mark, attested_source, attested_ref FROM course_examples ORDER BY position');
+    expect(examples.map((e) => [e.mark, e.attested_source])).toEqual([
+      ['ñingui', 'sentences'],
+      ['-rra', 'phrases'],
+      ['nʉnka', 'sentences'],
+      [null, 'sentences'],
+    ]);
+    expect(examples[0].attested_ref).toBe('o1');
+    expect(examples[2].attested_ref).toBe(`elic_${ID_WATER}`);
+  });
+
   it('imports the rules with their trigger and the proper names with their spellings', async () => {
     await service.importAll(dirTmp);
     expect(rows('SELECT form, meaning, trigger_feature, rule_example FROM rules ORDER BY rowid')).toEqual([
@@ -258,6 +312,7 @@ describe('ImporterService (corpus v3 + rules + elicitation)', () => {
       expect(stats.rules).toBe(0);
       expect(stats.properNames).toBe(0);
       expect(stats.elicitation.files).toBe(0);
+      expect(stats.course).toEqual({ present: false, lessons: 0, examples: 0, rejected: [] });
       expect(stats.sentences).toBe(2);
       expect(readTests(minimalDir)).toEqual([]);
     } finally {

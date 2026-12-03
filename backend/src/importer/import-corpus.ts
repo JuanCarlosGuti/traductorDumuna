@@ -41,6 +41,16 @@ async function main(): Promise<void> {
   if (e.closedByVocabulary) {
     console.log(`Pending items closed because the vocabulary already covers them: ${e.closedByVocabulary}`);
   }
+  const c = stats.course;
+  if (c.present) {
+    console.log(
+      `Course:           ${c.lessons} lessons, ${c.examples} examples` +
+        (c.rejected.length ? `, ${c.rejected.length} problems:` : ''),
+    );
+    for (const r of c.rejected) console.log(`  ${r.lesson} · «${r.damana}»: ${r.reason}`);
+  } else {
+    console.log('Course:           none (no curso_frases_sencillas.json)');
+  }
   console.log(`Tests (CSV):      ${stats.testsInFile}`);
   console.log(`Tokens:           ${stats.totalTokens}`);
   console.log('\nTop 20 most frequent Damana words:');
