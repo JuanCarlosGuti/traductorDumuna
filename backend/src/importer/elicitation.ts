@@ -98,10 +98,20 @@ export function parseRow(
   };
 }
 
+/** Fields a later batch may fill in or correct; an empty cell never erases them. */
+const MERGED_FIELDS = ['wordEs', 'wordDm', 'exampleEs', 'exampleDm', 'variant', 'notes'] as const;
+
 /**
  * Merges several batches into one: the id rules (idempotent by id), and if an id
  * appears in more than one file the last one in alphabetical file
  * order wins, which is the most recent by naming convention.
+ *
+ * It wins cell by cell, not row by row: an empty cell in the later file
+ * keeps what the earlier file had. The same sentences travel in more than one
+ * workbook (the Dec 2026 validation workbook repeats the grammar batches and
+ * the batch 1 rows still unfilled), and an unfilled copy must never wipe an
+ * answer that already came back. Clearing a cell is therefore not a way to
+ * delete an answer: that is done by hand in the earlier file.
  */
 export function mergeById(rows: ElicitationRow[]): {
   rows: ElicitationRow[];
@@ -111,8 +121,19 @@ export function mergeById(rows: ElicitationRow[]): {
   let repeated = 0;
   for (const row of rows) {
     const key = row.id || `no-id:${normalize(row.wordEs)}`;
-    if (byId.has(key)) repeated++;
-    byId.set(key, row);
+    const previous = byId.get(key);
+    if (!previous) {
+      byId.set(key, row);
+      continue;
+    }
+    repeated++;
+    const merged: ElicitationRow = { ...row };
+    for (const field of MERGED_FIELDS) {
+      if (!merged[field]) merged[field] = previous[field];
+    }
+    // parseRow writes «otro» when the scope cell is empty.
+    if (merged.scope === 'otro' && previous.scope !== 'otro') merged.scope = previous.scope;
+    byId.set(key, merged);
   }
   return { rows: [...byId.values()], repeated: repeated };
 }

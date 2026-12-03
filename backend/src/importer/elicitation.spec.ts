@@ -80,6 +80,19 @@ describe('mergeById', () => {
     expect(r.rows).toHaveLength(2);
     expect(r.rows[0].wordDm).toBe('anzhirru');
   });
+
+  it('an empty cell in the later file does not erase the earlier answer (with ʉ and ñ)', () => {
+    const r = mergeById([
+      row({ id: 'g001', scope: 'gramatica', exampleEs: 'Yo como yuca.', exampleDm: 'ra irrugwa zhʉnka', file: 'formato_elicitacion_lote2_gramatica.xlsx' }),
+      row({ id: 'g001', scope: 'otro', exampleEs: 'Yo como yuca.', exampleDm: '', notes: 'comer · yo', file: 'formato_elicitacion_validacion.xlsx' }),
+      row({ id: '7', wordEs: 'año', wordDm: 'kʉgui', file: 'formato_elicitacion_lote1.xlsx' }),
+      row({ id: '7', wordEs: 'año', wordDm: 'kʉñgui', exampleEs: 'Este año llovió.', file: 'formato_elicitacion_validacion.xlsx' }),
+    ]);
+    expect(r.repeated).toBe(2);
+    expect(r.rows[0]).toMatchObject({ exampleDm: 'ra irrugwa zhʉnka', scope: 'gramatica', notes: 'comer · yo' });
+    // a filled cell in the later file still corrects the earlier one
+    expect(r.rows[1]).toMatchObject({ wordDm: 'kʉñgui', exampleEs: 'Este año llovió.' });
+  });
 });
 
 describe('planElicitation', () => {
