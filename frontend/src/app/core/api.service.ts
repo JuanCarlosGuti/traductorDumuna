@@ -17,6 +17,7 @@ import {
   SearchResponse,
   TranslationResponse,
   ConjugationTable,
+  CourseLesson,
   SavedValidation,
   ValidateTranslation,
 } from './models';
@@ -89,6 +90,10 @@ export class ApiService {
     return firstValueFrom(
       this.http.get<ConjugationTable>(`/api/grammar/lemmas/${encodeURIComponent(lemma)}`),
     );
+  }
+
+  course(): Promise<CourseLesson[]> {
+    return firstValueFrom(this.http.get<CourseLesson[]>('/api/course'));
   }
 
   translatorStatus(): Promise<TranslatorStatus> {

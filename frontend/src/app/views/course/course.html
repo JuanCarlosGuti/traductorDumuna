@@ -1,0 +1,185 @@
+<h1>Curso: frases sencillas</h1>
+<p class="muted intro">
+  Lecciones cortas para armar frases sencillas en damana. Todas las oraciones son reales: las escribieron
+  hablantes y están en el corpus. Lo que dice <span class="badge hypothesis">por confirmar</span> todavía
+  no lo han revisado las hablantes.
+</p>
+
+@if (loading()) {
+  <p class="muted">Cargando…</p>
+} @else if (error()) {
+  <p class="error panel">{{ error() }}</p>
+} @else if (lessons().length === 0) {
+  <p class="muted">No hay curso. ¿Se ejecutó el importador con curso_frases_sencillas.json?</p>
+} @else if (lesson(); as l) {
+  <button type="button" class="button-muted back" (click)="backToList()">← Todas las lecciones</button>
+
+  @if (exercises(); as list) {
+    <section class="panel practice" aria-live="polite">
+      <p class="muted small">
+        {{ l.title }} ·
+        @if (finished()) {
+          resultado
+        } @else {
+          ejercicio {{ index() + 1 }} de {{ list.length }}
+        }
+      </p>
+
+      @if (finished()) {
+        <p class="score">Acertaste {{ correct() }} de {{ list.length }}</p>
+        <div class="actions">
+          <button type="button" class="button" (click)="startPractice()">Repetir</button>
+          <button type="button" class="button-muted" (click)="stopPractice()">Volver a la lección</button>
+        </div>
+      } @else {
+        @if (meaning(); as ex) {
+          <p class="instruction">¿Qué quiere decir?</p>
+          <p class="sentence" lang="mbp">{{ ex.example.damana }}</p>
+          <div class="options">
+            @for (o of ex.options; track o) {
+              <button
+                type="button"
+                class="button-muted option"
+                [class.right]="checked() && o === ex.answer"
+                [class.wrong]="checked() && picked() === o && o !== ex.answer"
+                [disabled]="checked()"
+                (click)="choose(o)"
+              >{{ o }}</button>
+            }
+          </div>
+        }
+
+        @if (complete(); as ex) {
+          <p class="instruction">Completa la oración. Quiere decir: «{{ ex.example.spanish }}»</p>
+          <p class="sentence" lang="mbp">{{ ex.before }}<span class="blank">___</span>{{ ex.after }}</p>
+          <div class="options">
+            @for (o of ex.options; track o) {
+              <button
+                type="button"
+                class="button-muted option"
+                lang="mbp"
+                [class.right]="checked() && o === ex.answer"
+                [class.wrong]="checked() && picked() === o && o !== ex.answer"
+                [disabled]="checked()"
+                (click)="choose(o)"
+              >{{ o }}</button>
+            }
+          </div>
+        }
+
+        @if (order(); as ex) {
+          <p class="instruction">Ordena las palabras para decir: «{{ ex.example.spanish }}»</p>
+          <div class="built" lang="mbp" aria-label="Tu oración">
+            @for (w of orderedWords(); track $index) {
+              <button type="button" class="button-muted word-chip" [disabled]="checked()" (click)="unpickWord($index)">{{ w }}</button>
+            } @empty {
+              <span class="muted small">Toca las palabras en orden.</span>
+            }
+          </div>
+          <div class="options" lang="mbp">
+            @for (w of ex.words; track $index) {
+              <button
+                type="button"
+                class="button-muted word-chip"
+                [disabled]="checked() || ordered().includes($index)"
+                (click)="pickWord($index)"
+              >{{ w }}</button>
+            }
+          </div>
+          @if (!checked()) {
+            <button
+              type="button"
+              class="button"
+              [disabled]="ordered().length !== ex.words.length"
+              (click)="checkOrder()"
+            >Comprobar</button>
+          }
+        }
+
+        @if (checked()) {
+          @if (current(); as ex) {
+            <div class="feedback" [class.ok]="lastCorrect()" role="status">
+              @if (lastCorrect()) {
+                <strong>¡Bien!</strong>
+              } @else {
+                <strong>No esta vez.</strong> La respuesta es <span lang="mbp">{{ answerText(ex) }}</span>.
+              }
+              <p class="full">
+                <span lang="mbp" class="damana">{{ ex.example.damana }}</span>
+                <span class="muted">&nbsp;= {{ ex.example.spanish }}</span>
+              </p>
+            </div>
+            <button type="button" class="button" (click)="next()">
+              {{ index() + 1 < list.length ? 'Siguiente' : 'Ver resultado' }}
+            </button>
+          }
+        }
+      }
+    </section>
+  } @else {
+    <section class="lesson">
+      <h2>
+        {{ l.title }}
+        <span [class]="'badge ' + l.status">{{ label(l.status) }}</span>
+      </h2>
+      <p class="explanation">{{ keepAffixes(l.explanation) }}</p>
+      @if (l.pattern) {
+        <p class="pattern panel"><span class="muted small">Patrón</span><br />{{ keepAffixes(l.pattern) }}</p>
+      }
+
+      <h3>Oraciones de ejemplo</h3>
+      <ul class="examples">
+        @for (e of l.examples; track $index; let i = $index) {
+          <li class="example panel">
+            <p class="damana" lang="mbp">
+              @if (split(e); as s) {
+                {{ s.before }}<mark class="mark">{{ s.marked }}</mark>{{ s.after }}
+              } @else {
+                {{ e.damana }}
+              }
+            </p>
+            <p class="spanish">{{ e.spanish }}</p>
+            <button type="button" class="link small" (click)="toggleGloss(i)" [attr.aria-expanded]="openGloss().has(i)">
+              {{ openGloss().has(i) ? 'Ocultar' : 'Ver' }} palabra por palabra
+            </button>
+            @if (openGloss().has(i)) {
+              <ul class="gloss">
+                @for (g of e.gloss; track $index) {
+                  <li>
+                    <span lang="mbp" class="damana">{{ parts(g, e.mark) }}</span>
+                    <span class="muted">{{ g.meaning ?? '—' }}</span>
+                  </li>
+                }
+              </ul>
+              <p class="muted small">
+                Solo se muestra el significado cuando el diccionario y la traducción coinciden; «—» es que no lo sabemos con seguridad.
+              </p>
+            }
+          </li>
+        }
+      </ul>
+
+      <button type="button" class="button" (click)="startPractice()">
+        Practicar ({{ l.examples.length }} ejercicios)
+      </button>
+    </section>
+  }
+} @else {
+  <ol class="lessons">
+    @for (l of lessons(); track l.slug) {
+      <li>
+        <button type="button" class="lesson-card panel" (click)="open(l.slug)">
+          <span class="muted small">Lección {{ l.position }}</span>
+          <strong class="title">{{ l.title }}</strong>
+          <span [class]="'badge ' + l.status">{{ label(l.status) }}</span>
+          <span class="muted small">
+            {{ l.examples.length }} oraciones
+            @if (progress()[l.slug]; as p) {
+              · mejor resultado: {{ p.best }} de {{ p.total }}
+            }
+          </span>
+        </button>
+      </li>
+    }
+  </ol>
+}

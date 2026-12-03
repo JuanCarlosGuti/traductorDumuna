@@ -26,6 +26,10 @@ export const LABELS: Record<string, string> = {
   place: 'lugar',
   person: 'persona',
   copula: 'ser / estar / hay',
+  // course lesson status
+  set_phrases: 'frases hechas',
+  rule: 'regla por confirmar',
+  hypothesis: 'por confirmar',
   // pending items
   pending: 'pendiente',
   exported: 'exportada',

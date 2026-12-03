@@ -22,10 +22,13 @@ test.describe('Without a session', () => {
     await expect(page).toHaveURL(/\/entrar/);
     await page.goto('/traductor');
     await expect(page).toHaveURL(/\/entrar/);
+    await page.goto('/curso');
+    await expect(page).toHaveURL(/\/entrar/);
   });
 
   test('the new API rejects requests without a token', async ({ request }) => {
     expect((await request.get('/api/pending')).status()).toBe(401);
+    expect((await request.get('/api/course')).status()).toBe(401);
     expect((await request.post('/api/pending/export')).status()).toBe(401);
     expect(
       (await request.post('/api/translate/validate', { data: { text: 'x', direction: 'spanish_to_damana', translation: 'y', origin: 'confirmed' } })).status(),
@@ -57,6 +60,17 @@ test.describe('Logged in', () => {
     await page.goto('/pendientes');
     await expect(page.getByText('No hay pendientes')).toBeVisible();
     await expect(page.getByRole('button', { name: /Exportar lote/ })).toBeDisabled();
+  });
+
+  test('the course opens a lesson with the mark highlighted and an exercise can be answered', async ({ page }) => {
+    await page.getByRole('link', { name: 'Curso' }).click();
+    await page.getByRole('button', { name: /Lección de muestra: nʉnka/ }).click();
+    await expect(page.locator('mark.mark').first()).toHaveText('nʉnka');
+    await page.getByRole('button', { name: /Practicar/ }).click();
+    await expect(page.getByText('ejercicio 1 de 3')).toBeVisible();
+    // the first exercise completes «___ shkua gontka»
+    await page.getByRole('button', { name: 'nʉnka', exact: true }).click();
+    await expect(page.getByText('¡Bien!')).toBeVisible();
   });
 
   test('the Spanish → Damana dictionary lists the test corpus entries', async ({ page }) => {

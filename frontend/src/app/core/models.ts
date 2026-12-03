@@ -213,3 +213,36 @@ export interface Phrase {
   notes: string | null;
   domain: CorpusDomain;
 }
+
+/** Course «Frases sencillas» (GET /api/course). */
+export type LessonStatus = 'set_phrases' | 'rule' | 'hypothesis';
+
+export interface GlossWord {
+  word: string;
+  /** Dictionary meaning confirmed by the sentence translation; null if none. */
+  meaning: string | null;
+  /** The word without the lesson affix (urragamba → urraga), when it carries it. */
+  base: string | null;
+}
+
+export interface CourseExample {
+  damana: string;
+  spanish: string;
+  /** «-mba» suffix, «ransh-» prefix or a whole word such as «nʉnka». */
+  mark: string | null;
+  attestedSource: CorpusSource;
+  attestedRef: string;
+  gloss: GlossWord[];
+}
+
+export interface CourseLesson {
+  slug: string;
+  position: number;
+  title: string;
+  status: LessonStatus;
+  explanation: string;
+  pattern: string | null;
+  /** Marks that are written variants of the same thing (-mba / -nba). */
+  variants: string[][];
+  examples: CourseExample[];
+}

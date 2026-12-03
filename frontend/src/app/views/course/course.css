@@ -1,0 +1,200 @@
+.intro {
+  max-width: 48rem;
+}
+
+.small {
+  font-size: 0.85rem;
+}
+
+.error {
+  color: #b91c1c;
+}
+
+.lessons {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+  gap: 0.75rem;
+}
+
+.lesson-card {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.35rem;
+  text-align: left;
+  cursor: pointer;
+  color: inherit;
+  font: inherit;
+}
+
+.lesson-card:hover {
+  border-color: var(--accent);
+}
+
+.lesson-card .title {
+  font-size: 1.05rem;
+}
+
+.badge {
+  display: inline-block;
+  font-size: 0.75rem;
+  font-weight: 600;
+  padding: 0.1rem 0.5rem;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  vertical-align: middle;
+}
+
+.badge.set_phrases {
+  border-color: #15803d;
+  color: #15803d;
+}
+
+.badge.rule {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.badge.hypothesis {
+  border-color: #b45309;
+  color: #b45309;
+}
+
+.back {
+  margin-bottom: 1rem;
+}
+
+.explanation {
+  max-width: 48rem;
+  line-height: 1.55;
+}
+
+.pattern {
+  max-width: 48rem;
+  font-weight: 600;
+}
+
+.examples {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  gap: 0.6rem;
+  margin-bottom: 1.25rem;
+}
+
+.example p {
+  margin: 0.15rem 0;
+}
+
+.damana {
+  font-weight: 600;
+}
+
+.example .damana {
+  font-size: 1.1rem;
+}
+
+.mark {
+  background: var(--brand);
+  color: inherit;
+  border-radius: 0.2rem;
+  padding: 0 0.1rem;
+}
+
+.link {
+  background: none;
+  border: none;
+  padding: 0;
+  color: var(--accent);
+  cursor: pointer;
+  text-decoration: underline;
+}
+
+.gloss {
+  list-style: none;
+  padding: 0;
+  margin: 0.5rem 0 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1rem;
+}
+
+.gloss li {
+  display: flex;
+  flex-direction: column;
+}
+
+.practice {
+  max-width: 40rem;
+}
+
+.instruction {
+  font-weight: 600;
+}
+
+.sentence {
+  font-size: 1.4rem;
+  font-weight: 700;
+}
+
+.blank {
+  display: inline-block;
+  min-width: 3rem;
+  border-bottom: 2px solid var(--accent);
+  color: var(--accent);
+}
+
+.options,
+.built {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0.75rem 0;
+}
+
+.built {
+  min-height: 2.5rem;
+  padding: 0.4rem;
+  border: 1px dashed var(--border);
+  border-radius: 0.4rem;
+}
+
+.option.right {
+  border-color: #15803d;
+  color: #15803d;
+  font-weight: 600;
+}
+
+.option.wrong {
+  border-color: #b91c1c;
+  color: #b91c1c;
+}
+
+.feedback {
+  margin: 0.75rem 0;
+  padding: 0.6rem 0.8rem;
+  border-left: 4px solid #b91c1c;
+}
+
+.feedback.ok {
+  border-left-color: #15803d;
+}
+
+.feedback .full {
+  margin: 0.4rem 0 0;
+}
+
+.score {
+  font-size: 1.4rem;
+  font-weight: 700;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}

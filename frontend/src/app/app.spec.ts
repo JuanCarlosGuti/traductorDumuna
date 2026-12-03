@@ -19,12 +19,12 @@ describe('App', () => {
 
   afterEach(() => localStorage.clear());
 
-  it('creates the app with the navigation for the six views', async () => {
+  it('creates the app with the navigation for the seven views', async () => {
     const fixture = TestBed.createComponent(App);
     await fixture.whenStable();
     const html = fixture.nativeElement as HTMLElement;
     const links = Array.from(html.querySelectorAll('nav a')).map((a) => a.textContent?.trim());
-    expect(links).toEqual(['Buscar', 'Diccionario', 'Gramática', 'Flashcards', 'Traductor', 'Pendientes']);
+    expect(links).toEqual(['Buscar', 'Diccionario', 'Gramática', 'Curso', 'Flashcards', 'Traductor', 'Pendientes']);
   });
 
   it('without a session it does not show the logout button', async () => {
