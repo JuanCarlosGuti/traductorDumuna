@@ -46,6 +46,7 @@ describe('CourseService', () => {
     expect(lessons[0].examples[0]).toMatchObject({ mark: 'nʉnka', attestedSource: 'sentences', attestedRef: 'elic_1' });
     expect(lessons[1]).toMatchObject({ title: 'Dónde: -mba', status: 'hypothesis', pattern: 'lugar + -mba', variants: [['-mba', '-nba']] });
     expect(lessons[0].variants).toEqual([]);
+    expect(lessons[0].section).toBeNull();
   });
 
   it('gives the base of the word that carries the lesson affix and its meaning when the translation confirms it', () => {

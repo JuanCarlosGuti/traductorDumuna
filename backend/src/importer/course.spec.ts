@@ -31,8 +31,19 @@ describe('parseCourseFile', () => {
       explanation: 'nʉnka es «es».',
       pattern: '… nʉnka',
       variants: [],
+      section: null,
       examples: [{ damana: 'shkua tua nʉnka', spanish: 'El uno es.', mark: 'nʉnka' }],
     });
+  });
+
+  it('reads the section of each lesson (optional)', () => {
+    const lessons = parseCourseFile(
+      file([
+        { id: 'a', titulo: 't', estado: 'frases', explicacion: 'x', seccion: ' Comentar en la reunión ', ejemplos: [] },
+        { id: 'b', titulo: 't', estado: 'frases', explicacion: 'x', ejemplos: [] },
+      ]),
+    );
+    expect(lessons.map((l) => l.section)).toEqual(['Comentar en la reunión', null]);
   });
 
   it('accepts frases and regla, and an example without a mark', () => {

@@ -59,6 +59,17 @@ export class CourseView {
   protected readonly openGloss = signal<ReadonlySet<number>>(new Set());
   protected readonly progress = signal<Record<string, LessonScore>>(readProgress());
 
+  /** Lessons grouped by section, in the order the course file gives them. */
+  protected readonly sections = computed(() => {
+    const groups: { title: string | null; lessons: CourseLesson[] }[] = [];
+    for (const lesson of this.lessons()) {
+      const group = groups.find((g) => g.title === lesson.section);
+      if (group) group.lessons.push(lesson);
+      else groups.push({ title: lesson.section, lessons: [lesson] });
+    }
+    return groups;
+  });
+
   // Practice
   protected readonly exercises = signal<Exercise[] | null>(null);
   protected readonly index = signal(0);

@@ -1,17 +1,18 @@
 import Database from 'better-sqlite3';
 import { runMigrations } from './migrations';
 
-const CURRENT_VERSION = 9;
+const CURRENT_VERSION = 10;
 
 /**
  * Leaves a freshly migrated database as if it had stayed at an earlier
  * version: removes what later versions added and rolls back
  * user_version. This tests that migrations run over real data.
  */
-function rollBackTo(db: Database.Database, version: 4 | 5 | 6 | 7 | 8): void {
-  if (version === 8) {
-    db.exec('ALTER TABLE course_lessons DROP COLUMN variants;');
-    db.pragma('user_version = 8');
+function rollBackTo(db: Database.Database, version: 4 | 5 | 6 | 7 | 8 | 9): void {
+  if (version >= 8) {
+    db.exec('ALTER TABLE course_lessons DROP COLUMN section;');
+    if (version === 8) db.exec('ALTER TABLE course_lessons DROP COLUMN variants;');
+    db.pragma(`user_version = ${version}`);
     return;
   }
   db.exec('DROP TABLE course_examples; DROP TABLE course_lessons;');
@@ -214,6 +215,21 @@ describe('runMigrations', () => {
 
     expect(db.pragma('user_version', { simple: true })).toBe(CURRENT_VERSION);
     expect(db.prepare('SELECT explanation, variants FROM course_lessons').get()).toEqual({ explanation: 'ñ y ʉ', variants: null });
+    db.close();
+  });
+
+  it('v10 adds the section column to existing lessons (database stopped at v9, with ñ)', () => {
+    const db = new Database(':memory:');
+    runMigrations(db);
+    rollBackTo(db, 9);
+    db.prepare(
+      "INSERT INTO course_lessons (slug, position, title, status, explanation) VALUES ('mañana', 1, 'Mañana', 'hypothesis', 'x')",
+    ).run();
+
+    runMigrations(db);
+
+    expect(db.pragma('user_version', { simple: true })).toBe(CURRENT_VERSION);
+    expect(db.prepare('SELECT slug, section FROM course_lessons').get()).toEqual({ slug: 'mañana', section: null });
     db.close();
   });
 

@@ -40,6 +40,8 @@ export interface CourseLessonInput {
   pattern: string | null;
   /** Marks that are written variants of the same thing (-mba / -nba). */
   variants: string[][];
+  /** Section of the course the lesson belongs to («Predicar»…); null = none. */
+  section: string | null;
   examples: CourseExampleInput[];
 }
 
@@ -111,6 +113,7 @@ export function parseCourseFile(json: unknown): CourseLessonInput[] {
       explanation,
       pattern: text(lesson.patron) || null,
       variants,
+      section: text(lesson.seccion) || null,
       examples: examples.filter((e) => e.damana && e.spanish),
     };
   });

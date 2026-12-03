@@ -3,6 +3,7 @@
   "lecciones": [
     {
       "id": "muestra-es",
+      "seccion": "Frases sencillas",
       "titulo": "Lección de muestra: nʉnka",
       "estado": "hipotesis",
       "explicacion": "Lección de muestra para probar la app: en estas oraciones aparece nʉnka, que en el corpus de muestra significa «agua».",
@@ -15,6 +16,7 @@
     },
     {
       "id": "muestra-frases",
+      "seccion": "Comentar en la reunión",
       "titulo": "Lección de muestra: frases",
       "estado": "frases",
       "explicacion": "Una frase hecha del corpus de muestra, con ñ.",

@@ -110,6 +110,7 @@ function writeCourse(dir: string): void {
         titulo: 'Lección de muestra',
         estado: 'hipotesis',
         explicacion: 'nʉnka y ñingui.',
+        seccion: 'Predicar',
         variantes: [['-rra', '-kurra']],
         ejemplos: [
           // sentence o1 has a line break in the CSV: it still counts
@@ -237,8 +238,8 @@ describe('ImporterService (corpus v3 + rules + elicitation)', () => {
         { lesson: 'muestra', damana: '¿Zhinzhoma nanu? 42', reason: 'mark «-mba» not in the sentence (dropped)' },
       ],
     });
-    expect(rows('SELECT slug, position, title, status, variants FROM course_lessons')).toEqual([
-      { slug: 'muestra', position: 1, title: 'Lección de muestra', status: 'hypothesis', variants: '[["-rra","-kurra"]]' },
+    expect(rows('SELECT slug, position, title, status, variants, section FROM course_lessons')).toEqual([
+      { slug: 'muestra', position: 1, title: 'Lección de muestra', status: 'hypothesis', variants: '[["-rra","-kurra"]]', section: 'Predicar' },
     ]);
     const examples = rows('SELECT damana, mark, attested_source, attested_ref FROM course_examples ORDER BY position');
     expect(examples.map((e) => [e.mark, e.attested_source])).toEqual([

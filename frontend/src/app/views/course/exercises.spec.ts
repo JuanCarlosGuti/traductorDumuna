@@ -18,6 +18,7 @@ const lesson = (slug: string, examples: CourseExample[], variants: string[][] = 
   explanation: '',
   pattern: null,
   variants,
+  section: null,
   examples,
 });
 

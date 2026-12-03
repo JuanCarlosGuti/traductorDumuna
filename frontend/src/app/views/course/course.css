@@ -10,6 +10,10 @@
   color: #b91c1c;
 }
 
+.section-title {
+  margin: 1.5rem 0 0.5rem;
+}
+
 .lessons {
   list-style: none;
   padding: 0;

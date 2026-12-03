@@ -11,6 +11,7 @@ export interface CourseLessonRow {
   explanation: string;
   pattern: string | null;
   variants: string[][];
+  section: string | null;
 }
 
 export interface CourseExampleRow {
@@ -29,7 +30,7 @@ export class CourseRepository {
 
   listLessons(): CourseLessonRow[] {
     const rows = this.db
-      .prepare('SELECT slug, position, title, status, explanation, pattern, variants FROM course_lessons ORDER BY position')
+      .prepare('SELECT slug, position, title, status, explanation, pattern, variants, section FROM course_lessons ORDER BY position')
       .all() as (Omit<CourseLessonRow, 'variants'> & { variants: string | null })[];
     return rows.map((r) => ({ ...r, variants: r.variants ? (JSON.parse(r.variants) as string[][]) : [] }));
   }

@@ -76,6 +76,9 @@ export class CourseLessonDto {
   })
   variants!: string[][];
 
+  @ApiProperty({ nullable: true, example: 'Predicar', description: 'Section of the course the lesson belongs to; null = none' })
+  section!: string | null;
+
   @ApiProperty({ type: [CourseExampleDto] })
   examples!: CourseExampleDto[];
 }

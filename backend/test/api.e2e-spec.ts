@@ -65,6 +65,7 @@ describe('REST API (e2e, in-memory SQLite with mini-corpus v3)', () => {
             estado: 'hipotesis',
             explicacion: 'nʉnka aparece al final.',
             patron: '… nʉnka',
+            seccion: 'Comentar en la reunión',
             variantes: [['nʉnka', 'nunka']],
             ejemplos: [
               { damana: 'nʉnka shkua', espanol: 'el agua es una', marca: 'nʉnka' },
@@ -271,6 +272,7 @@ describe('REST API (e2e, in-memory SQLite with mini-corpus v3)', () => {
         status: 'hypothesis',
         pattern: '… nʉnka',
         variants: [['nʉnka', 'nunka']],
+        section: 'Comentar en la reunión',
       });
       expect(lesson.examples.map((e: any) => e.damana)).toEqual(['nʉnka shkua', '¿Zhinzhoma nʉnka nanu?']);
       expect(lesson.examples[0]).toMatchObject({ mark: 'nʉnka', attestedSource: 'sentences', attestedRef: 'o2' });

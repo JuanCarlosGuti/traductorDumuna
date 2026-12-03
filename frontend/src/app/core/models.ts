@@ -244,5 +244,7 @@ export interface CourseLesson {
   pattern: string | null;
   /** Marks that are written variants of the same thing (-mba / -nba). */
   variants: string[][];
+  /** Section of the course («Predicar»…); null = none. */
+  section: string | null;
   examples: CourseExample[];
 }

@@ -23,6 +23,7 @@ const LESSONS: CourseLesson[] = [
     explanation: 'nʉnka al final dice cómo es algo.',
     pattern: 'cosa + cómo es + nʉnka',
     variants: [],
+    section: 'Frases sencillas',
     examples: [
       ex('shkua tua nʉnka', 'El uno es.', 'nʉnka', [
         { word: 'shkua', meaning: 'uno', base: null },
@@ -40,6 +41,7 @@ const LESSONS: CourseLesson[] = [
     explanation: 'Se pega al lugar.',
     pattern: null,
     variants: [['-mba', '-nba']],
+    section: 'Predicar',
     examples: [
       ex('kʉñingui gontka urragamba', 'El cielo en la casa.', '-mba', [
         { word: 'urragamba', meaning: 'casa', base: 'urraga' },
@@ -88,6 +90,13 @@ describe('Curso', () => {
     expect(text(fixture)).toContain('por confirmar');
     expect(text(fixture)).toContain('frases hechas');
     expect(text(fixture)).toContain('2 oraciones');
+  });
+
+  it('groups the lessons under their section and numbers them inside it', async () => {
+    await start();
+    expect(queryAll(fixture, 'h2.section-title').map((h) => h.textContent?.trim())).toEqual(['Frases sencillas', 'Predicar']);
+    const numbers = queryAll(fixture, '.lesson-card .small:first-child').map((s) => s.textContent?.trim());
+    expect(numbers).toEqual(['Lección 1', 'Lección 1']);
   });
 
   it('opening a lesson shows the explanation, the pattern and the sentences with the mark highlighted (ʉ intact)', async () => {

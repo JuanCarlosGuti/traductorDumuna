@@ -242,6 +242,11 @@ const MIGRATIONS: string[] = [
   `
   ALTER TABLE course_lessons ADD COLUMN variants TEXT;
   `,
+  // v10: the section a lesson belongs to («Frases sencillas», «Comentar en la
+  // reunión», «Predicar»), so the Curso tab can group them. NULL = no section.
+  `
+  ALTER TABLE course_lessons ADD COLUMN section TEXT;
+  `,
 ];
 
 /**

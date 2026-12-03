@@ -328,8 +328,8 @@ export class ImporterService {
       if (course) {
         const coursePlan = planCourse(course, new CorpusAttestation(corpusTexts));
         const insLesson = this.db.prepare(
-          `INSERT INTO course_lessons (slug, position, title, status, explanation, pattern, variants)
-           VALUES (?, ?, ?, ?, ?, ?, ?)`,
+          `INSERT INTO course_lessons (slug, position, title, status, explanation, pattern, variants, section)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
         );
         const insExample = this.db.prepare(
           `INSERT INTO course_examples
@@ -345,6 +345,7 @@ export class ImporterService {
             lesson.explanation,
             lesson.pattern,
             lesson.variants.length ? JSON.stringify(lesson.variants) : null,
+            lesson.section,
           );
           lesson.examples.forEach((e, j) => {
             insExample.run(lesson.slug, j + 1, e.damana, e.spanish, e.mark, e.source, e.ref);

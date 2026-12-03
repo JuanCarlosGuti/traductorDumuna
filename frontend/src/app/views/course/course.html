@@ -1,8 +1,8 @@
-<h1>Curso: frases sencillas</h1>
+<h1>Curso de damana</h1>
 <p class="muted intro">
-  Lecciones cortas para armar frases sencillas en damana. Todas las oraciones son reales: las escribieron
-  hablantes y están en el corpus. Lo que dice <span class="badge hypothesis">por confirmar</span> todavía
-  no lo han revisado las hablantes.
+  Lecciones cortas para armar frases en damana: frases sencillas, comentarios en la reunión y predicación.
+  Todas las oraciones son reales: las dijeron o escribieron hablantes y están en el corpus. Lo que dice
+  <span class="badge hypothesis">por confirmar</span> todavía no lo han revisado las hablantes.
 </p>
 
 @if (loading()) {
@@ -165,21 +165,26 @@
     </section>
   }
 } @else {
-  <ol class="lessons">
-    @for (l of lessons(); track l.slug) {
-      <li>
-        <button type="button" class="lesson-card panel" (click)="open(l.slug)">
-          <span class="muted small">Lección {{ l.position }}</span>
-          <strong class="title">{{ l.title }}</strong>
-          <span [class]="'badge ' + l.status">{{ label(l.status) }}</span>
-          <span class="muted small">
-            {{ l.examples.length }} oraciones
-            @if (progress()[l.slug]; as p) {
-              · mejor resultado: {{ p.best }} de {{ p.total }}
-            }
-          </span>
-        </button>
-      </li>
+  @for (group of sections(); track group.title) {
+    @if (group.title) {
+      <h2 class="section-title">{{ group.title }}</h2>
     }
-  </ol>
+    <ol class="lessons">
+      @for (l of group.lessons; track l.slug; let n = $index) {
+        <li>
+          <button type="button" class="lesson-card panel" (click)="open(l.slug)">
+            <span class="muted small">Lección {{ n + 1 }}</span>
+            <strong class="title">{{ l.title }}</strong>
+            <span [class]="'badge ' + l.status">{{ label(l.status) }}</span>
+            <span class="muted small">
+              {{ l.examples.length }} oraciones
+              @if (progress()[l.slug]; as p) {
+                · mejor resultado: {{ p.best }} de {{ p.total }}
+              }
+            </span>
+          </button>
+        </li>
+      }
+    </ol>
+  }
 }
