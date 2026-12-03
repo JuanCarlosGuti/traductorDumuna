@@ -250,6 +250,7 @@ export class TranslationService {
         spanish: a.spanish,
         damana: a.damana,
         category: a.category,
+        source: a.source,
         match: a.match,
       })),
       properNames: context.properNames,

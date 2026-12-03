@@ -1,8 +1,11 @@
 import { Language } from './query.enums';
 import {
   detectSpanishTriggers,
+  formAlternatives,
   inferTrigger,
   GrammarRule,
+  MAX_RULES,
+  rulesByDamanaSuffix,
   selectRules,
 } from './rules';
 
@@ -36,6 +39,19 @@ describe('inferTrigger (based on «tipo de regla» and «qué hace»)', () => {
     expect(inferTrigger('sufijo', 'marca de pregunta')).toBe('question');
     expect(inferTrigger('sufijo', 'tiempo pasado')).toBe('past');
     expect(inferTrigger('sufijo', 'Futuro')).toBe('future');
+  });
+
+  it('place, person and copula rules (Dec 2026 hypotheses from the speakers)', () => {
+    expect(inferTrigger('sufijo', 'lugar: «en, dentro de», pegado al sustantivo')).toBe('place');
+    expect(inferTrigger('sufijo', '«nosotros» en el verbo (primera persona plural)')).toBe('person');
+    expect(inferTrigger('sufijo', '«yo» en el verbo')).toBe('person');
+    expect(inferTrigger('partícula', '«está» (estado) frente a «es» (ser)')).toBe('copula');
+    expect(inferTrigger('partícula', '«hay» (existencia)')).toBe('copula');
+    // tense wins over person; plural of the verb stays plural
+    expect(inferTrigger('sufijo', 'pasado en tercera persona')).toBe('past');
+    expect(inferTrigger('prefijo', 'plural en el verbo (ellos / ellas)')).toBe('plural');
+    // the subject marker has no feature: general rule
+    expect(inferTrigger('sufijo', 'marca al que hace la acción (sujeto)')).toBeNull();
   });
 
   it('no recognizable hint → null (general rule)', () => {
@@ -74,7 +90,62 @@ describe('detectSpanishTriggers', () => {
   });
 
   it('a neutral sentence triggers nothing', () => {
-    expect(detectSpanishTriggers('el agua es una')).toEqual([]);
+    expect(detectSpanishTriggers('agua fresca')).toEqual([]);
+  });
+
+  it('place by «en», «al», «del» and place adverbs', () => {
+    expect(detectSpanishTriggers('el perro duerme en la casa')).toContain('place');
+    expect(detectSpanishTriggers('voy al río')).toContain('place');
+    expect(detectSpanishTriggers('vengo del cerro')).toContain('place');
+    expect(detectSpanishTriggers('ven aquí')).toContain('place');
+    expect(detectSpanishTriggers('la casa de mi mamá')).not.toContain('place');
+  });
+
+  it('person by pronoun, by «él» with its accent and by the -mos ending', () => {
+    expect(detectSpanishTriggers('nosotros comemos yuca')).toContain('person');
+    expect(detectSpanishTriggers('vamos a comer ahora')).toEqual(expect.arrayContaining(['future', 'person']));
+    expect(detectSpanishTriggers('él come yuca')).toContain('person');
+    expect(detectSpanishTriggers('el niño come yuca')).not.toContain('person');
+    expect(detectSpanishTriggers('mi mamá me llamó')).toContain('person');
+  });
+
+  it('copula by «es», «está», «hay»; the demonstrative «esta» does not count', () => {
+    expect(detectSpanishTriggers('la casa es grande')).toContain('copula');
+    expect(detectSpanishTriggers('la casa está lejos')).toContain('copula');
+    expect(detectSpanishTriggers('hay mucha gente')).toContain('copula');
+    expect(detectSpanishTriggers('esta casa grande')).not.toContain('copula');
+  });
+});
+
+describe('formAlternatives and rulesByDamanaSuffix (suffix, prefix or whole word)', () => {
+  it('splits the alternatives of a form and drops clarifications', () => {
+    expect(formAlternatives('-mba / -nba')).toEqual(['-mba', '-nba']);
+    expect(formAlternatives('awa (+ bugui)')).toEqual(['awa']);
+    expect(formAlternatives('ranzhe- / manzhe-')).toEqual(['ranzhe-', 'manzhe-']);
+    expect(formAlternatives('bion, inzhina, ʉnshina')).toEqual(['bion', 'inzhina', 'ʉnshina']);
+  });
+
+  it('a particle written without hyphen must appear as a whole word, and ʉ ≠ u', () => {
+    const copula = [rule(10, 'nuka / nʉnka', 'copula')];
+    expect(rulesByDamanaSuffix('zuamtun nuka', copula)).toHaveLength(1);
+    expect(rulesByDamanaSuffix('akuiangʉma nʉnka', copula)).toHaveLength(1);
+    expect(rulesByDamanaSuffix('akuiangʉma nunka', copula)).toHaveLength(0);
+    expect(rulesByDamanaSuffix('nukuga', copula)).toHaveLength(0);
+  });
+
+  it('a prefix written «dzi-» needs something after it; a word with ñ matches whole', () => {
+    const prefix = [rule(11, 'dzi-', 'plural')];
+    expect(rulesByDamanaSuffix('gʉntshanburru dzinuka', prefix)).toHaveLength(1);
+    expect(rulesByDamanaSuffix('dzi nuka', prefix)).toHaveLength(0);
+    const question = [rule(12, 'bion, ñi', 'question')];
+    expect(rulesByDamanaSuffix('ñi muka', question)).toHaveLength(1);
+    expect(rulesByDamanaSuffix('ni muka', question)).toHaveLength(0);
+  });
+
+  it('never sends more than MAX_RULES (14) rules', () => {
+    const many = Array.from({ length: 20 }, (_, i) => rule(100 + i, `-x${i}`, null));
+    expect(MAX_RULES).toBe(14);
+    expect(selectRules('agua', Language.spanish, many).rules).toHaveLength(14);
   });
 });
 

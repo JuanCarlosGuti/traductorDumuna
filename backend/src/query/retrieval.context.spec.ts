@@ -151,7 +151,8 @@ describe('RetrievalService.recuperarContexto', () => {
     expect(c.dictionary.find((a) => a.word === 'mamá')).toMatchObject({ damana: 'Abu', match: 'exact' });
     expect(c.dictionary.find((a) => a.word === 'casa')).toMatchObject({ damana: 'Urraga' });
     expect(c.dictionary.find((a) => a.word === 'cocina')).toMatchObject({ damana: 'Dugua', match: 'possible' });
-    expect(c.triggers).toEqual(['possessive']);
+    // «en la casa» is also a place feature (Dec 2026); without a place rule it only adds the hint.
+    expect(c.triggers).toEqual(['possessive', 'place']);
     expect(c.rules.map((r) => r.form)).toEqual(['-nzhe']);
     expect(c.properNames).toEqual([]);
     const domains = c.examples.map((e) => e.domain);

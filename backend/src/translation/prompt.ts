@@ -1,3 +1,5 @@
+import { tokenizeDamana } from '../common/text/tokenizer';
+import { FoundSense } from '../query/dictionary';
 import { CorpusDomain } from '../query/query.enums';
 import { Trigger } from '../query/rules';
 import { RetrievedContext, RetrievedFragment } from '../query/retrieval.service';
@@ -75,7 +77,16 @@ export function buildSystemPrompt(direction: TranslationDirection): string {
     'they fit by meaning. Those marked «phrase» translate a whole group of words ' +
     'and those marked «synonym» come from a colloquial Spanish variant (mamá = ' +
     'madre): they are worth the same as an exact one.\n' +
-    '5. Proper names are written with the spelling given.\n\n' +
+    '5. Proper names are written with the spelling given. Dictionary forms are ' +
+    'shown in lowercase: in the translation use a capital only at the start of ' +
+    'the sentence and in proper names, never in the middle because the ' +
+    'dictionary had one.\n' +
+    '6. When a word has several forms, each line says where it comes from. ' +
+    'Prefer the form the native speakers gave in 2026 over the older dictionary ' +
+    'unless the examples use the other one.\n' +
+    '7. Rules whose note says HIPÓTESIS were seen repeatedly in the speakers\' ' +
+    'own sentences but are not confirmed yet: apply them when the examples agree ' +
+    'with them, and name them in applied_rules.\n\n' +
     'Answer ONLY with a valid JSON object, with no extra text or code blocks, with ' +
     'exactly these keys:\n' +
     '{"translation": "<the translation>", ' +
@@ -101,7 +112,63 @@ const NO_RULE_HINT: Record<Trigger, string> = {
   question: 'Follow the examples that are questions.',
   past: 'Follow the past forms that appear in the examples.',
   future: 'Follow the future forms that appear in the examples.',
+  place:
+    'Damana marks place on the noun with a suffix (see the examples: urragamba = en la casa); ' +
+    '«en», «a», «de» are not separate words.',
+  person: 'Follow the examples that use the same grammatical person (yo, nosotros, él…).',
+  copula: 'Follow the examples with «es», «está» or «hay»: they are distinct words in Damana.',
 };
+
+/** Longest note of a rule that travels in the prompt. */
+export const MAX_RULE_NOTE = 240;
+
+/**
+ * Dictionary entries come capitalized from the Wiwa dictionary («Kʉn»,
+ * «Mba») and the model used to copy that capital into the middle of the
+ * sentence. The first letter is lowercased unless the word was written with
+ * a capital in the middle of the input sentence (the user treats it as a
+ * proper name) or the form has other capitals (an acronym). Ʉ lowers to ʉ.
+ */
+export function displayForm(form: string, keepCase: boolean): string {
+  if (keepCase || !/^\p{Lu}[^\p{Lu}]*$/u.test(form)) return form;
+  return form.charAt(0).toLowerCase() + form.slice(1);
+}
+
+/** Short, readable origin of a dictionary entry for the prompt. */
+export function sourceLabel(source: string | null): string {
+  if (!source) return 'unknown source';
+  if (/elicitation|hablantes|nativas/i.test(source)) return `native speakers 2026 (${source})`;
+  if (/diccionario wiwa/i.test(source)) return 'Wiwa dictionary (older)';
+  return source;
+}
+
+const isFromSpeakers = (source: string | null): boolean => /elicitation|hablantes|nativas/i.test(source ?? '');
+
+/**
+ * Senses in prompt order: those of the same input word stay together, and
+ * within a word the speakers' forms go first (the model is told to prefer
+ * them). Stable: the retrieval order is kept otherwise.
+ */
+export function orderSenses(senses: FoundSense[]): FoundSense[] {
+  const byWord = new Map<string, FoundSense[]>();
+  for (const sense of senses) {
+    const group = byWord.get(sense.word) ?? [];
+    group.push(sense);
+    byWord.set(sense.word, group);
+  }
+  const ordered: FoundSense[] = [];
+  for (const group of byWord.values()) {
+    ordered.push(...group.filter((s) => isFromSpeakers(s.source)), ...group.filter((s) => !isFromSpeakers(s.source)));
+  }
+  return ordered;
+}
+
+/** Whether the word, as typed, is capitalized somewhere other than the start of the text. */
+function capitalizedInside(word: string, text: string): boolean {
+  if (!/^\p{Lu}/u.test(word)) return false;
+  const first = tokenizeDamana(text)[0];
+  return first === undefined || first.original !== word;
+}
 
 /** Features detected in the sentence with no corpus rule covering them. */
 export function triggersWithoutRule(context: RetrievedContext): Trigger[] {
@@ -135,7 +202,8 @@ export function buildUserPrompt(
         ? ` E.g.: ${r.baseExample} → ${r.ruleExample}${r.exampleTranslation ? ` = ${r.exampleTranslation}` : ''}.`
         : '';
     const mark = r.trigger ? ` [${r.trigger}]` : '';
-    return `- ${r.form} — ${r.meaning ?? ''}${example}${mark}`;
+    const note = r.notes ? ` Note: ${r.notes.length > MAX_RULE_NOTE ? `${r.notes.slice(0, MAX_RULE_NOTE)}…` : r.notes}` : '';
+    return `- ${r.form} — ${r.meaning ?? ''}${example}${mark}${note}`;
   });
   const features =
     context.triggers.length > 0
@@ -150,11 +218,15 @@ export function buildUserPrompt(
     ruleLines.length || withoutRule.length ? [...ruleLines, ...withoutRule] : ['(no applicable rule)'];
   const rules = [features, ...rulesBody].join('\n');
 
-  const dictionaryLines = context.dictionary.map((a) => {
+  const dictionaryLines = orderSenses(context.dictionary).map((a) => {
     const category = a.category ? `; ${a.category}` : '';
+    const keepCase = capitalizedInside(a.word, text);
+    const damana = displayForm(a.damana, keepCase);
+    const spanish = displayForm(a.spanish, keepCase);
+    const origin = `; ${sourceLabel(a.source)}`;
     return direction === TranslationDirection.spanish_to_damana
-      ? `- ${a.word} → ${a.damana} (${a.spanish}) [${a.match}${category}]`
-      : `- ${a.word} → ${a.spanish} (${a.damana}) [${a.match}${category}]`;
+      ? `- ${a.word} → ${damana} (${spanish}) [${a.match}${category}${origin}]`
+      : `- ${a.word} → ${spanish} (${damana}) [${a.match}${category}${origin}]`;
   });
   const names = context.properNames.map((n) =>
     direction === TranslationDirection.spanish_to_damana

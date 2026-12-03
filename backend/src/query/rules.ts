@@ -14,7 +14,13 @@ export type Trigger =
   | 'negation'
   | 'question'
   | 'past'
-  | 'future';
+  | 'future'
+  /** Place: «en la casa», «al río», «aquí». Damana marks it on the noun (-mba, -rga). */
+  | 'place'
+  /** Grammatical person marked on the verb: «nosotros» (-kurra), «yo» (-nga)… */
+  | 'person'
+  /** «es» / «está» / «hay»: nʉnka, nuka, awa. */
+  | 'copula';
 
 export const TRIGGERS: Trigger[] = [
   'plural',
@@ -23,6 +29,9 @@ export const TRIGGERS: Trigger[] = [
   'question',
   'past',
   'future',
+  'place',
+  'person',
+  'copula',
 ];
 
 export interface GrammarRule {
@@ -38,8 +47,13 @@ export interface GrammarRule {
   trigger: Trigger | null;
 }
 
-/** Cap on rules that travel in the prompt. */
-export const MAX_RULES = 8;
+/**
+ * Cap on rules that travel in the prompt. Raised from 8 to 14 on Dec 2, 2026,
+ * when the hypotheses mined from the speakers' batch 1 (place, person,
+ * copula…) were loaded as rules: a sentence with three features easily
+ * needs ten.
+ */
+export const MAX_RULES = 14;
 
 /**
  * Infers a rule's trigger from how it was described by whoever
@@ -52,14 +66,51 @@ export function inferTrigger(
   meaning: string | null | undefined,
 ): Trigger | null {
   const text = normalize(`${kind ?? ''} ${meaning ?? ''}`);
-  if (/plural/.test(text)) return 'plural';
-  if (/poses|pertenen|genitiv|"de"|«de»|'de'/.test(text)) return 'possessive';
-  if (/negac|negativ/.test(text)) return 'negation';
-  if (/pregunt|interrog/.test(text)) return 'question';
+  // Tense first: «pasado en primera persona» is a past rule, not a person rule.
   if (/pasado|preterit/.test(text)) return 'past';
   if (/futuro/.test(text)) return 'future';
+  if (/negac|negativ/.test(text)) return 'negation';
+  if (/pregunt|interrog/.test(text)) return 'question';
+  // Person before plural: «nosotros» is first person plural, and what the
+  // rule teaches is the person on the verb.
+  if (/nosotros|ustedes|«yo»|«tu»|«el»|«ellos»|(primera|segunda|tercera) persona|persona (del|en el) verbo/.test(text)) {
+    return 'person';
+  }
+  if (/plural/.test(text)) return 'plural';
+  if (/poses|pertenen|genitiv|"de"|«de»|'de'/.test(text)) return 'possessive';
+  if (/lugar|locativ|«en»|dentro de|hacia/.test(text)) return 'place';
+  if (/\b(ser|estar|copula|copulativ|existencia)\b|«es»|«esta»|«hay»/.test(text)) return 'copula';
   return null;
 }
+
+/** Words that place the action somewhere: «en la casa», «al río», «aquí». */
+const PLACE_MARKERS = new Set([
+  'en', 'al', 'del', 'dentro', 'fuera', 'adentro', 'afuera', 'aqui', 'aca',
+  'alla', 'alli', 'ahi', 'donde', 'adonde', 'encima', 'debajo', 'cerca',
+  'lejos', 'arriba', 'abajo', 'hacia', 'desde', 'hasta', 'sobre', 'entre',
+]);
+
+/**
+ * Pronouns that name the grammatical person. «él» is checked on the original
+ * token (with its accent) because normalized it collides with the article «el».
+ */
+const PERSON_PRONOUNS = new Set([
+  'yo', 'tu', 'usted', 'ella', 'nosotros', 'nosotras', 'ustedes', 'ellos',
+  'ellas', 'me', 'te', 'nos', 'le', 'les',
+]);
+
+/**
+ * Forms of «ser», «estar» and «haber» as existence. «esta» / «estas» are
+ * left out on purpose: normalized they collide with the demonstratives
+ * (esta casa), so «está» and «estás» are checked on the original token.
+ */
+const COPULA_FORMS = new Set([
+  'es', 'son', 'soy', 'eres', 'somos', 'era', 'eran', 'eras', 'eramos',
+  'fue', 'fueron', 'fui', 'fuimos', 'sera', 'seran', 'sere', 'seremos',
+  'estoy', 'estan', 'estamos', 'estaba', 'estaban', 'estuvo', 'estuve',
+  'estuvieron', 'estare', 'estara', 'estaran', 'hay', 'habia', 'habian',
+  'hubo', 'habra',
+]);
 
 const PLURAL_DETERMINERS = new Set([
   'los', 'las', 'unos', 'unas', 'muchos', 'muchas', 'varios', 'varias',
@@ -144,28 +195,59 @@ export function detectSpanishTriggers(text: string): Trigger[] {
     RE_FUTURE_PERIPHRASIS.test(normalize(text));
   if (future) found.add('future');
 
+  if (normalizedTokens.some((t) => PLACE_MARKERS.has(t))) found.add('place');
+
+  const nfcOriginals = originals.map((t) => t.normalize('NFC').toLowerCase());
+  const person =
+    normalizedTokens.some((t) => PERSON_PRONOUNS.has(t)) ||
+    nfcOriginals.includes('él') ||
+    normalizedTokens.some((t) => t.length >= 5 && t.endsWith('mos'));
+  if (person) found.add('person');
+
+  const copula =
+    normalizedTokens.some((t) => COPULA_FORMS.has(t)) ||
+    nfcOriginals.some((t) => t === 'está' || t === 'estás');
+  if (copula) found.add('copula');
+
   return TRIGGERS.filter((d) => found.has(d));
 }
 
-/** The form of a rule («-ndzina») as a comparable suffix, without the hyphen. */
-function suffixOf(form: string): string {
-  return normalize(form).replace(/^-+/, '').trim();
+/**
+ * The alternatives written in a rule's form, normalized and without
+ * clarifications: «-mba / -nba» → ['-mba', '-nba']; «awa (+ bugui)» →
+ * ['awa']; «ranzhe- / manzhe-» → ['ranzhe-', 'manzhe-'].
+ */
+export function formAlternatives(form: string): string[] {
+  return normalize(form.replace(/\([^)]*\)/g, ' '))
+    .split(/\s*[\/,;]\s*|\s+o\s+/)
+    .map((a) => a.trim())
+    .filter((a) => a.replace(/-/g, '').length > 0);
 }
 
 /**
  * In Damana there is no need to guess: a rule is triggered when some word
- * of the input ends in its suffix (and has something before it).
+ * of the input carries its form. A form written «-ndzina» is a suffix (the
+ * word must end in it and have something before), «dzi-» is a prefix and
+ * a bare word such as «nʉnka» has to appear whole.
  */
 export function rulesByDamanaSuffix(
   text: string,
   rules: GrammarRule[],
 ): GrammarRule[] {
   const tokens = tokenizeDamana(text).map((t) => t.normalized);
-  return rules.filter((rule) => {
-    const suffix = suffixOf(rule.form);
-    if (!suffix) return false;
-    return tokens.some((t) => t.length > suffix.length && t.endsWith(suffix));
-  });
+  return rules.filter((rule) =>
+    formAlternatives(rule.form).some((alternative) => {
+      if (alternative.startsWith('-')) {
+        const suffix = alternative.replace(/^-+/, '');
+        return tokens.some((t) => t.length > suffix.length && t.endsWith(suffix));
+      }
+      if (alternative.endsWith('-')) {
+        const prefix = alternative.replace(/-+$/, '');
+        return tokens.some((t) => t.length > prefix.length && t.startsWith(prefix));
+      }
+      return tokens.includes(alternative);
+    }),
+  );
 }
 
 export interface RuleSelection {

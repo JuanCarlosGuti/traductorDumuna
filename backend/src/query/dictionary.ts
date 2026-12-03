@@ -29,6 +29,8 @@ export interface FoundSense {
   damana: string;
   category: string | null;
   notes: string | null;
+  /** Where the entry came from (CSV `fuente` or 'elicitation'); null if unknown. */
+  source: string | null;
   match: MatchKind;
 }
 
@@ -72,6 +74,7 @@ interface Entry {
   damana: string;
   category: string | null;
   notes: string | null;
+  source: string | null;
 }
 
 interface Phrase {
@@ -134,6 +137,7 @@ export class DictionaryIndex {
         damana: dto.damana,
         category: dto.category ?? null,
         notes: dto.notes ?? null,
+        source: dto.source ?? null,
       };
       for (const alternative of spanishAlternatives(dto.spanish)) {
         const tokens = tokenizeDamana(alternative);

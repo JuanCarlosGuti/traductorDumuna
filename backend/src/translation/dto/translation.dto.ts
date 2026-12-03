@@ -40,6 +40,9 @@ export class SenseDto {
   @ApiProperty({ nullable: true })
   category!: string | null;
 
+  @ApiProperty({ nullable: true, description: 'Where the entry came from: the CSV `fuente` or "elicitation" (speakers)' })
+  source!: string | null;
+
   @ApiProperty({
     enum: ['exact', 'no_accents', 'synonym', 'singular', 'phrase', 'possible'],
     description:
@@ -142,7 +145,7 @@ export class TranslationResponseDto {
   @ApiProperty({ type: [UsedRuleDto], description: 'Rules that went into the prompt' })
   rules!: UsedRuleDto[];
 
-  @ApiProperty({ type: [String], description: 'Features detected in the sentence: plural, possessive, negation, question, past, future' })
+  @ApiProperty({ type: [String], description: 'Features detected in the sentence: plural, possessive, negation, question, past, future, place, person, copula' })
   triggers!: string[];
 }
 

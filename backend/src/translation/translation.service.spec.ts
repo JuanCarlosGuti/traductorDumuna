@@ -238,7 +238,7 @@ describe('TranslationService', () => {
       expect(r.dictionary.find((a) => a.word === 'mamá')).toMatchObject({ damana: 'Abu', match: 'exact' });
       expect(r.dictionary.find((a) => a.word === 'cocina')).toMatchObject({ damana: 'Dugua', match: 'possible' });
       expect(r.dictionary.find((a) => a.word === 'casa')).toMatchObject({ damana: 'Urraga' });
-      expect(r.triggers).toEqual(['possessive']);
+      expect(r.triggers).toEqual(['possessive', 'place']);
       expect(r.rules).toEqual([
         { form: '-nzhe', meaning: 'posesivo / "de"', example: 'Kunkujshina (Dios) → Kunkujshinanzhe = de Dios', trigger: 'possessive' },
       ]);
@@ -248,9 +248,11 @@ describe('TranslationService', () => {
       const params = client.messages.create.mock.calls[0][0];
       expect(systemOf(params)).toContain('word_es');
       const user: string = params.messages[0].content;
-      expect(user).toContain('Features detected in the sentence: possessive');
+      expect(user).toContain('Features detected in the sentence: possessive, place');
       expect(user).toContain('- -nzhe — posesivo');
-      expect(user).toContain('- mamá → Abu (mamá) [exact');
+      // Dictionary capitals are lowered in the prompt (the model used to copy «Abu» mid-sentence).
+      expect(user).toContain('- mamá → abu (mamá) [exact');
+      expect(user).toContain('- place: feature detected, but the corpus has no rule');
       expect(user).toContain('Direction: from Spanish to Damana.');
     });
 

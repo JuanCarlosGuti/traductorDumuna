@@ -23,6 +23,9 @@ export const LABELS: Record<string, string> = {
   question: 'pregunta',
   past: 'pasado',
   future: 'futuro',
+  place: 'lugar',
+  person: 'persona',
+  copula: 'ser / estar / hay',
   // pending items
   pending: 'pendiente',
   exported: 'exportada',
