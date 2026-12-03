@@ -24,6 +24,7 @@ The importer (`npm run import:corpus`) reads the files below from the data folde
   "lecciones": [
     {
       "id": "donde",
+      "seccion": "Frases sencillas",
       "titulo": "Dónde: -mba y -rga",
       "estado": "hipotesis",
       "explicacion": "Plain-Spanish explanation for the learner.",
@@ -39,6 +40,7 @@ The importer (`npm run import:corpus`) reads the files below from the data folde
 
 - `id`: a-z, 0-9 and hyphens, unique. `estado`: `frases` (fixed expressions), `regla` (a rule recorded in the app, to be confirmed) or `hipotesis` (seen in what the speakers wrote, to be confirmed).
 - `marca` (optional): what the exercises practise. `-mba` is a suffix, `ransh-` a prefix, `nʉnka` a whole word. If it does not appear in its sentence it is dropped.
+- `seccion` (optional): the section the lesson is listed under in the Curso tab (for example «Frases sencillas», «Comentar en la reunión», «Predicar»), in the order the lessons appear.
 - `variantes` (optional): groups of marks that are written differently for the same thing; the exercises never offer one as the wrong answer for another of its group.
 - Every example must be a sentence that already exists in the corpus (sentences, phrases or conjugations; accents, capitals and punctuation do not matter, `ʉ` and `ñ` do). Examples that are not found are skipped and listed by `npm run import:corpus`. A malformed file stops the import.
 

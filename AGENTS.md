@@ -316,11 +316,13 @@ is not worth it. Do not propose reverting the translation.
   sentences with what the corpus already has. Tab «Curso» (`/curso`,
   `frontend/src/app/views/course/`), API `GET /api/course`
   (`backend/src/course/`), tables `course_lessons` / `course_examples`
-  (migrations v8 and v9).
+  (migrations v8 to v10).
 - Content: `curso_frases_sencillas.json` in the data folder (the real one
-  in the private repo: 12 lessons, 91 examples; `data/` and `e2e/data/`
-  carry a 2-lesson sample). Spanish keys, like the other data files: id,
-  titulo, estado (frases | regla | hipotesis → set_phrases | rule |
+  in the private repo: 21 lessons, 160 examples in three sections, «Frases
+  sencillas», «Comentar en la reunión» and «Predicar», the last two added
+  on Dec 3, 2026 from the corpus meeting and preaching phrases; `data/` and
+  `e2e/data/` carry a 2-lesson sample). Spanish keys, like the other data
+  files: id, seccion, titulo, estado (frases | regla | hipotesis → set_phrases | rule |
   hypothesis), explicacion, patron, variantes, ejemplos [damana, espanol,
   marca]. `marca` is what the exercises practise: «-mba» suffix, «ransh-»
   prefix, «nʉnka» whole word. `variantes` groups marks written differently
