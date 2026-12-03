@@ -77,6 +77,13 @@ export function isTestRow(id: string): boolean {
   return stableHash(id.trim()) % TEST_PROPORTION === 0;
 }
 
+/**
+ * Id of the sample rows that show the speakers how to fill a sheet (the
+ * validation workbook, Dec 2026, starts each sheet with one). They carry
+ * real-looking answers, so they must never become corpus.
+ */
+export const EXAMPLE_ROW_ID = /^ejemplo\b/i;
+
 /** Converts a raw row (normalized headers) into a ElicitationRow. */
 export function parseRow(
   raw: Record<string, string>,
@@ -85,6 +92,7 @@ export function parseRow(
   const id = (raw['id'] ?? '').trim();
   const wordEs = (raw['palabra_es'] ?? '').trim();
   if (!id && !wordEs) return null;
+  if (EXAMPLE_ROW_ID.test(id)) return null;
   return {
     id,
     scope: (raw['ambito'] ?? '').trim().toLowerCase() || 'otro',
