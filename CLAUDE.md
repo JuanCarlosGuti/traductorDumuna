@@ -116,7 +116,8 @@ is not worth it. Do not propose reverting the translation.
   exceljs for the Excel files (rules, elicitation, pending export),
   @nestjs/swagger for documentation.
 - Frontend: Angular standalone components with signals. Views: Search,
-  Dictionary (+entry), Grammar, Course, Flashcards, Translator, Pending.
+  Dictionary (+entry), Grammar, Course, Flashcards, Translator, Comment,
+  Pending.
 - Production: a single process; NestJS serves the Angular build with
   @nestjs/serve-static.
 - Authentication: single user (AUTH_USERNAME + AUTH_PASSWORD) with a
@@ -310,6 +311,32 @@ is not worth it. Do not propose reverting the translation.
   answers are applied by hand after reading the CSV.
 - Pending owner decision: Render persistent disk (paid) so that pending
   items and validated pairs survive deploys.
+
+## Comment assistant (Dec 2026)
+- Owner request (Dec 3, 2026): say an idea in Spanish («Jehová nos ayuda a
+  superar las dificultades») and get help to comment at a meeting with
+  what the corpus already has. Tab «Comentar» (`/comentar`,
+  `frontend/src/app/views/comment/`), API `POST /api/comment`
+  (`backend/src/comment/`). It is not the translator: it does not try to
+  say the exact sentence, it looks for real sentences that say it or
+  something close.
+- Two engine calls through `TranslationService.complete()` (same engine,
+  model, effort and errors as the translator): (1) the idea is reworded
+  into up to 5 Spanish searches, because retrieval is TF-IDF over words,
+  not meaning; (2) the idea plus up to 30 candidates (the union of
+  `RetrievalService.similar` over the idea and each search, best score
+  kept, near-duplicates out) go to the model, which picks up to 5 real
+  sentences with a reason and builds ONE short proposal only from their
+  pieces, with its honest meaning, the source of each piece, a note and a
+  confidence. About 9-10 s with Claude at effort low.
+- Guards: the Damana and Spanish of the picked sentences come from the
+  corpus, never from the model (it answers with candidate numbers);
+  `RetrievalService.isAttestedWord` flags proposal words found in no corpus
+  text or dictionary entry (ʉ ≠ u, ñ ≠ n), and each piece says whether it
+  really appears in its sentence. Nothing is recorded (no translations
+  row, no pending items).
+- Without an engine it still answers with the word search alone
+  (`engine: false`, no proposal); the browser tests use that path.
 
 ## Course «Frases sencillas» (Dec 2026)
 - Owner request (Dec 3, 2026): a course in the app on building simple

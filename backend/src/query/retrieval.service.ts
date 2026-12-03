@@ -221,6 +221,7 @@ export function splitByDomain(candidates: RetrievedFragment[]): RetrievedFragmen
 @Injectable()
 export class RetrievalService {
   private indexes?: Indexes;
+  private attested?: Set<string>;
   private dictionary?: DictionaryIndex;
   private rules?: GrammarRule[];
   private properNames?: ProperNameDto[];
@@ -296,6 +297,21 @@ export class RetrievalService {
 
     const expanded = this.scoreAll([...tokens, ...siblings.keys()], language, indexes);
     return this.bestOnes(this.merge(direct, expanded, siblings, indexes), k);
+  }
+
+  /**
+   * Whether a Damana word appears in some corpus text or dictionary entry
+   * (accents and capitals aside; ʉ ≠ u and ñ ≠ n, as everywhere). The comment
+   * assistant flags the words of its proposal that do not.
+   */
+  isAttestedWord(word: string): boolean {
+    if (!this.attested) {
+      this.attested = new Set([
+        ...this.getIndexes().fragments.flatMap((f) => normalizedTokenList(f.damana)),
+        ...this.repo.listVocabulary().flatMap((v) => normalizedTokenList(v.damana)),
+      ]);
+    }
+    return this.attested.has(normalize(word));
   }
 
   private scoreAll(tokens: string[], language: Language, indexes: Indexes): number[] {

@@ -248,3 +248,40 @@ export interface CourseLesson {
   section: string | null;
   examples: CourseExample[];
 }
+
+/** A real corpus sentence offered by the comment assistant. */
+export interface CommentSentence {
+  source: CorpusSource;
+  reference: string;
+  damana: string;
+  spanish: string;
+  /** How it relates to the idea; null when the engine did not pick it. */
+  why: string | null;
+}
+
+export interface CommentPiece {
+  text: string;
+  reference: string;
+  /** Whether the piece really appears in that sentence. */
+  found: boolean;
+}
+
+export interface CommentProposal {
+  damana: string;
+  meaning: string;
+  pieces: CommentPiece[];
+  /** Words in no corpus text or dictionary entry. */
+  unknownWords: string[];
+  note: string;
+  confidence: number;
+}
+
+export interface CommentResponse {
+  idea: string;
+  /** false: no AI engine, only the word search. */
+  engine: boolean;
+  searches: string[];
+  sentences: CommentSentence[];
+  alsoFound: CommentSentence[];
+  proposal: CommentProposal | null;
+}

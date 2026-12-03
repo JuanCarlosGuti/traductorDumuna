@@ -9,6 +9,7 @@ import { GrammarView } from './views/grammar/grammar';
 import { PendingView } from './views/pending/pending';
 import { TranslatorView } from './views/translator/translator';
 import { CourseView } from './views/course/course';
+import { CommentView } from './views/comment/comment';
 
 // Everything requires a session except /entrar. The guard still lets through when the
 // server does not require credentials (local development).
@@ -26,6 +27,7 @@ export const routes: Routes = [
       { path: 'curso', component: CourseView, title: 'Curso — Corpus Damana' },
       { path: 'flashcards', component: Flashcards, title: 'Flashcards — Corpus Damana' },
       { path: 'traductor', component: TranslatorView, title: 'Traductor — Corpus Damana' },
+      { path: 'comentar', component: CommentView, title: 'Comentar — Corpus Damana' },
       { path: 'pendientes', component: PendingView, title: 'Pendientes — Corpus Damana' },
     ],
   },

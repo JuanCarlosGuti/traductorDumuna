@@ -24,11 +24,14 @@ test.describe('Without a session', () => {
     await expect(page).toHaveURL(/\/entrar/);
     await page.goto('/curso');
     await expect(page).toHaveURL(/\/entrar/);
+    await page.goto('/comentar');
+    await expect(page).toHaveURL(/\/entrar/);
   });
 
   test('the new API rejects requests without a token', async ({ request }) => {
     expect((await request.get('/api/pending')).status()).toBe(401);
     expect((await request.get('/api/course')).status()).toBe(401);
+    expect((await request.post('/api/comment', { data: { idea: 'x' } })).status()).toBe(401);
     expect((await request.post('/api/pending/export')).status()).toBe(401);
     expect(
       (await request.post('/api/translate/validate', { data: { text: 'x', direction: 'spanish_to_damana', translation: 'y', origin: 'confirmed' } })).status(),
@@ -71,6 +74,15 @@ test.describe('Logged in', () => {
     // the first exercise completes «___ shkua gontka»
     await page.getByRole('button', { name: 'nʉnka', exact: true }).click();
     await expect(page.getByText('¡Bien!')).toBeVisible();
+  });
+
+  test('the comment assistant without an engine shows the corpus sentences that share words with the idea', async ({ page }) => {
+    await page.getByRole('link', { name: 'Comentar' }).click();
+    await page.getByLabel('Idea que quieres decir').fill('Jehová hizo el agua');
+    await page.getByRole('button', { name: 'Buscar frases' }).click();
+    await expect(page.getByText('No hay motor de IA configurado')).toBeVisible();
+    await expect(page.locator('.sentence').first()).toContainText('Jehovága nʉnka kʉñingui gontka');
+    await expect(page.getByText('Frase para tu comentario')).toHaveCount(0);
   });
 
   test('the Spanish → Damana dictionary lists the test corpus entries', async ({ page }) => {

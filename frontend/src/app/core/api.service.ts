@@ -18,6 +18,7 @@ import {
   TranslationResponse,
   ConjugationTable,
   CourseLesson,
+  CommentResponse,
   SavedValidation,
   ValidateTranslation,
 } from './models';
@@ -94,6 +95,10 @@ export class ApiService {
 
   course(): Promise<CourseLesson[]> {
     return firstValueFrom(this.http.get<CourseLesson[]>('/api/course'));
+  }
+
+  comment(idea: string): Promise<CommentResponse> {
+    return firstValueFrom(this.http.post<CommentResponse>('/api/comment', { idea }));
   }
 
   translatorStatus(): Promise<TranslatorStatus> {

@@ -1,0 +1,133 @@
+.form textarea {
+  width: 100%;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 0.6rem 0.8rem;
+  resize: vertical;
+  font: inherit;
+  color: inherit;
+}
+
+.form textarea:disabled {
+  opacity: 0.7;
+  cursor: progress;
+}
+
+.controls {
+  display: flex;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}
+
+.waiting {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0.5rem 0 0;
+}
+
+.pulse {
+  width: 0.6rem;
+  height: 0.6rem;
+  border-radius: 50%;
+  background: var(--accent);
+  animation: pulse 1.2s ease-in-out infinite;
+}
+
+@keyframes pulse {
+  0%,
+  100% {
+    opacity: 0.25;
+    transform: scale(0.8);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pulse {
+    animation: none;
+  }
+}
+
+.small {
+  font-size: 0.85rem;
+}
+
+.error,
+.warning {
+  color: #b91c1c;
+}
+
+.notice {
+  margin-top: 1.25rem;
+  border-left: 3px solid #b45309;
+}
+
+.proposal {
+  margin-top: 1.25rem;
+  border-left: 4px solid var(--accent);
+}
+
+.result-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.result-header h2 {
+  margin: 0;
+}
+
+.confidence {
+  font-size: 0.8rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 0 0.6rem;
+  color: var(--muted);
+}
+
+.damana {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.big {
+  font-size: 1.35rem;
+  margin: 0.75rem 0 0.25rem;
+}
+
+.pieces {
+  margin: 0;
+  padding-left: 1.2rem;
+}
+
+.sentences {
+  margin-top: 1.5rem;
+}
+
+.sentence {
+  margin-bottom: 0.75rem;
+}
+
+.sentence p {
+  margin: 0.2rem 0;
+}
+
+.also {
+  margin-top: 1rem;
+}
+
+.also summary {
+  cursor: pointer;
+  color: var(--accent);
+}
+
+.searches {
+  margin-top: 1.5rem;
+}

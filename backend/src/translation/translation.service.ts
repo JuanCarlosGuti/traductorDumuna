@@ -181,14 +181,13 @@ export class TranslationService {
 
     const system = buildSystemPrompt(dto.direction);
     const user = buildUserPrompt(dto.text, dto.direction, context);
-    const start = Date.now();
-    const { text: text, usage: usageData } =
-      this.config.provider === 'anthropic'
-        ? await this.callAnthropic(system, user, responseSchema(dto.direction))
-        : await this.callCompatible(system, user);
-    const durationMs = Date.now() - start;
-    this.logger.log(this.usageSummary(dto.direction, usageData, durationMs));
-    const model = normalizeModelResponse(this.parseResponse(text));
+    const { json, usage: usageData, durationMs } = await this.complete(
+      system,
+      user,
+      responseSchema(dto.direction),
+    );
+    this.logger.log(this.usageSummary(`Translation ${dto.direction}`, usageData, durationMs));
+    const model = normalizeModelResponse(json);
 
     const signals = this.supportSignals(context.examples);
     const response = this.buildResponse(model, context, signals);
@@ -200,9 +199,30 @@ export class TranslationService {
     return response;
   }
 
-  /** One line per translation: to track spending and see whether the cache kicks in. */
-  private usageSummary(direction: TranslationDirection, usageData: ModelUsage | null, durationMs: number): string {
-    const header = `Translation ${direction} with ${this.config.provider} ${this.config.model} in ${durationMs} ms`;
+  /**
+   * One call to the configured engine with any prompt and JSON Schema; the
+   * comment assistant uses it too. Throws 503 without an engine and clear
+   * HTTP errors for provider failures or a response without JSON.
+   */
+  async complete(
+    system: string,
+    user: string,
+    schema: Record<string, unknown>,
+  ): Promise<{ json: Record<string, unknown>; usage: ModelUsage | null; durationMs: number }> {
+    if (!this.config.provider) {
+      throw new ServiceUnavailableException({ code: 'NO_PROVIDER', message: NO_PROVIDER_MESSAGE });
+    }
+    const start = Date.now();
+    const { text, usage } =
+      this.config.provider === 'anthropic'
+        ? await this.callAnthropic(system, user, schema)
+        : await this.callCompatible(system, user);
+    return { json: this.parseResponse(text), usage: usage, durationMs: Date.now() - start };
+  }
+
+  /** One line per call: to track spending and see whether the cache kicks in. */
+  usageSummary(what: string, usageData: ModelUsage | null, durationMs: number): string {
+    const header = `${what} with ${this.config.provider} ${this.config.model} in ${durationMs} ms`;
     if (!usageData) return `${header} · the provider did not report tokens`;
     const n = (v: number | null) => (v === null ? '?' : String(v));
     return (
