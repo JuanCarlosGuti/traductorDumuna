@@ -1,6 +1,5 @@
 import { Module } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
-import * as fs from 'fs';
 import * as path from 'path';
 import { QueryModule } from '../query/query.module';
 import { CorpusRepository } from '../query/corpus.repository';
@@ -8,7 +7,6 @@ import { DatabaseModule } from '../database/database.module';
 import { resolveDataDir, defaultDbPath } from '../importer/data-paths';
 import { DoubtsService } from './doubts.service';
 import { buildDoubtsWorkbook } from './doubts-workbook';
-import { PARADIGMS_FILE, buildParadigmsWorkbook, PARADIGMS } from './paradigms';
 
 // Own CLI module: read-only over the already imported corpus.
 @Module({
@@ -39,15 +37,7 @@ async function main(): Promise<void> {
   console.log(`4 entries to clear up:                         ${report.doubtful.length}`);
   console.log(`5 frequent endings:                            ${report.endings.length}`);
   console.log(`\nDocumento: ${doubtsPath}`);
-
-  // The grammar batch is not regenerated if it already exists: it may be filled in.
-  const paradigmsPath = path.join(dataDir, PARADIGMS_FILE);
-  if (fs.existsSync(paradigmsPath)) {
-    console.log(`Grammar batch: already exists and is left untouched (${paradigmsPath})`);
-  } else {
-    await buildParadigmsWorkbook().xlsx.writeFile(paradigmsPath);
-    console.log(`Grammar batch: ${PARADIGMS.length} sentences in ${paradigmsPath}`);
-  }
+  console.log('Grammar batch 2 (paradigms): npm run grammar-batch writes it when needed.');
 
   await app.close();
 }

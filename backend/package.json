@@ -16,6 +16,7 @@
     "test:e2e": "jest --config ./test/jest-e2e.json",
     "evaluate": "ts-node src/evaluation/evaluate.ts",
     "doubts": "ts-node src/review/generate-doubts.ts",
+    "grammar-batch": "ts-node src/review/grammar-batch.ts",
     "tests:from-validated": "ts-node src/evaluation/tests-from-validated.ts"
   },
   "dependencies": {

@@ -21,6 +21,7 @@
     "test:browser": "playwright test",
     "evaluate": "npm run evaluate -w backend",
     "doubts": "npm run doubts -w backend",
+    "grammar-batch": "npm run grammar-batch -w backend",
     "tests:from-validated": "npm run tests:from-validated -w backend"
   },
   "devDependencies": {
