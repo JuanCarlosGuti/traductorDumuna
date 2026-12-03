@@ -318,9 +318,13 @@ is not worth it. Do not propose reverting the translation.
   (`backend/src/course/`), tables `course_lessons` / `course_examples`
   (migrations v8 to v10).
 - Content: `curso_frases_sencillas.json` in the data folder (the real one
-  in the private repo: 21 lessons, 160 examples in three sections, «Frases
-  sencillas», «Comentar en la reunión» and «Predicar», the last two added
-  on Dec 3, 2026 from the corpus meeting and preaching phrases; `data/` and
+  in the private repo: 26 lessons, 212 examples in four sections, «Frases
+  sencillas», «Comentar en la reunión», «Predicar» and «Dar un discurso»;
+  the middle two were added on Dec 3, 2026 from the corpus meeting and
+  preaching phrases, and «Dar un discurso» the same day from the conference
+  talks (ordering ideas with numbers, asking the audience to do something,
+  questions to the audience, connectors, -ga and -nzhe), which also gave a
+  few sentences to three earlier lessons; `data/` and
   `e2e/data/` carry a 2-lesson sample). Spanish keys, like the other data
   files: id, seccion, titulo, estado (frases | regla | hipotesis → set_phrases | rule |
   hypothesis), explicacion, patron, variantes, ejemplos [damana, espanol,
