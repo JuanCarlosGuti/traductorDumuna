@@ -69,7 +69,7 @@ describe('parseRow', () => {
   });
 
   it('skips the sample rows marked EJEMPLO, even when they are filled (with ʉ and ñ)', () => {
-    const sample = { palabra_es: 'olla', palabra_dm: 'uieta', ejemplo_es: 'La olla está sucia.', ejemplo_dm: 'uieta wantukuia nuka kʉñingui' };
+    const sample = { palabra_es: 'casa', palabra_dm: 'urraga', ejemplo_es: 'La casa está.', ejemplo_dm: 'urraga shkua nuka kʉñingui' };
     expect(parseRow({ id: 'EJEMPLO', ...sample }, 'formato_elicitacion_validacion.xlsx')).toBeNull();
     expect(parseRow({ id: ' ejemplo 2', ...sample }, 'x')).toBeNull();
     // an id that only contains the word is a real row

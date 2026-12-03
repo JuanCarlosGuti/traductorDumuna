@@ -127,15 +127,15 @@ describe('formAlternatives and rulesByDamanaSuffix (suffix, prefix or whole word
 
   it('a particle written without hyphen must appear as a whole word, and ʉ ≠ u', () => {
     const copula = [rule(10, 'nuka / nʉnka', 'copula')];
-    expect(rulesByDamanaSuffix('zuamtun nuka', copula)).toHaveLength(1);
-    expect(rulesByDamanaSuffix('akuiangʉma nʉnka', copula)).toHaveLength(1);
-    expect(rulesByDamanaSuffix('akuiangʉma nunka', copula)).toHaveLength(0);
+    expect(rulesByDamanaSuffix('shkua nuka', copula)).toHaveLength(1);
+    expect(rulesByDamanaSuffix('gontkangʉma nʉnka', copula)).toHaveLength(1);
+    expect(rulesByDamanaSuffix('gontkangʉma nunka', copula)).toHaveLength(0);
     expect(rulesByDamanaSuffix('nukuga', copula)).toHaveLength(0);
   });
 
   it('a prefix written «dzi-» needs something after it; a word with ñ matches whole', () => {
     const prefix = [rule(11, 'dzi-', 'plural')];
-    expect(rulesByDamanaSuffix('gʉntshanburru dzinuka', prefix)).toHaveLength(1);
+    expect(rulesByDamanaSuffix('shkuaburru dzinuka', prefix)).toHaveLength(1);
     expect(rulesByDamanaSuffix('dzi nuka', prefix)).toHaveLength(0);
     const question = [rule(12, 'bion, ñi', 'question')];
     expect(rulesByDamanaSuffix('ñi muka', question)).toHaveLength(1);

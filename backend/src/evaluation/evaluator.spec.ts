@@ -71,27 +71,27 @@ describe('evaluateTest and summary', () => {
 
   it('flags tests whose answer a grammar rule quotes (two consecutive words, with ʉ and ñ)', () => {
     const tests = [
-      { spanish: 'Yo fui el último.', expectedDamana: 'Ra isigaka nakanarga', scope: 'gramatica' },
-      { spanish: 'Es pequeño.', expectedDamana: 'akuiangʉma nʉnka', scope: 'gramatica' },
+      { spanish: 'Hizo el agua.', expectedDamana: 'Shkua tua gontka', scope: 'gramatica' },
+      { spanish: 'Es pequeño.', expectedDamana: 'gontkangʉma nʉnka', scope: 'gramatica' },
       { spanish: 'El cielo.', expectedDamana: 'kʉñingui zhʉnka', scope: 'naturaleza' },
-      { spanish: 'Voy.', expectedDamana: 'nainga', scope: 'verbos' },
+      { spanish: 'Voy.', expectedDamana: 'tuanga', scope: 'verbos' },
     ];
     const rules = [
-      { form: '-narga', baseExample: 'nai (ir)', ruleExample: 'ra isigaka nakanarga.', exampleTranslation: 'yo fui el último', notes: null },
+      { form: '-narga', baseExample: 'tua', ruleExample: 'shkua tua gontka.', exampleTranslation: 'hizo el agua', notes: null },
       // u instead of ʉ is another word: no leak
-      { form: 'nuka / nʉnka', baseExample: null, ruleExample: 'akuiangʉma nunka', exampleTranslation: null, notes: 'kʉñingui (cielo) suelto' },
+      { form: 'nuka / nʉnka', baseExample: null, ruleExample: 'gontkangʉma nunka', exampleTranslation: null, notes: 'kʉñingui (cielo) suelto' },
       // a single shared word is vocabulary, not a leak
-      { form: '-nga', baseExample: 'nai (ir)', ruleExample: 'nainga warrina', exampleTranslation: null, notes: null },
+      { form: '-nga', baseExample: 'tua', ruleExample: 'tuanga shkua', exampleTranslation: null, notes: null },
     ];
     const leaks = ruleLeaks(tests, rules);
     expect(leaks).toEqual([
-      { spanish: 'Yo fui el último.', expected: 'Ra isigaka nakanarga', rule: '-narga', words: 'ra isigaka' },
+      { spanish: 'Hizo el agua.', expected: 'Shkua tua gontka', rule: '-narga', words: 'shkua tua' },
     ]);
     const md = renderMarkdown(
       buildReport([], { date: new Date('2026-12-02T20:00:00.000Z'), provider: 'anthropic', model: 'm', leaks }),
     );
     expect(md).toContain('Warning: 1 tests leak through the grammar rules');
-    expect(md).toContain('Yo fui el último. — rule -narga contains «ra isigaka»');
+    expect(md).toContain('Hizo el agua. — rule -narga contains «shkua tua»');
   });
 
   it('the report name carries date, time and sanitized model', () => {
